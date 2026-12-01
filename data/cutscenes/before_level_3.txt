@@ -4,7 +4,7 @@
 # up the nerve; after_level_3 is him coming through.
 
 TITLE: Something Moves
-PLACE: rift
+PLACE: rift home
 OUTSIDE: level_3
 
 [crack is at back]

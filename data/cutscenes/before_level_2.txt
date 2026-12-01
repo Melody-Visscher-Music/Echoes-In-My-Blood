@@ -6,7 +6,7 @@
 # onto after song 3.
 
 TITLE: The First Crack
-PLACE: rift
+PLACE: rift home
 OUTSIDE: level_3
 
 [camera wide]

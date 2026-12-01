@@ -380,7 +380,8 @@ func _circle(a: Dictionary, target: String, laps: float) -> void:
 func _footsteps(a: Dictionary, dur: float, speed: float, soft: bool) -> void:
 	if bool(a.get("outside", false)):
 		return
-	var city: bool = _city_rift != null
+	# Musical steps only in his own rift; anywhere else, plain footfalls.
+	var city: bool = _city_rift != null or not _rift_home
 	var per_sec: float
 	if speed < 3.0:
 		per_sec = 2.1 * clampf(speed / 1.7, 0.55, 1.5)
@@ -1035,6 +1036,8 @@ func _build_stage(place: String = "", arg: String = "") -> void:
 			# The normal world: wind, and nothing singing.
 			_sfx.loop("city_amb", -13.0, 1.5)
 		_:
+			# "PLACE: rift home" is Meeko's own rift: only that one answers him.
+			_rift_home = arg == "home"
 			_build_rift_space()
 			# The rift: a chord that never stops.
 			_sfx.loop("rift_hum", -15.0, 1.5)
@@ -1115,6 +1118,7 @@ func _cut_to(place: String, arg: String) -> void:
 	_sfx.stop_all(0.6)
 	_glow_bits.clear()
 	_city_rift = null
+	_rift_home = false
 	await _tween_fade(1.0, 0.45)
 	_close_crack(true)
 	for a: Dictionary in _actors.values():
@@ -2011,8 +2015,13 @@ const NOTE_COLS: Array[Color] = [Color(1.0, 0.45, 0.85), Color(0.85, 0.5, 1.0),
 	Color(0.55, 0.6, 1.0), Color(0.45, 0.9, 1.0), Color(1.0, 0.95, 0.6)]
 
 
+## Meeko's own rift (PLACE: rift home). Only his rift knows him: it lights up
+## and sings for his steps and gestures. Anyone else's rift doesn't.
+var _rift_home: bool = false
+
+
 func _rift_alive() -> bool:
-	return _city_rift == null and not _glow_bits.is_empty()
+	return _rift_home and _city_rift == null and not _glow_bits.is_empty()
 
 
 func _rift_step(at: Vector3, note: int, k: float) -> void:

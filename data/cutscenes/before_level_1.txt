@@ -4,7 +4,7 @@
 # "what is this?", which the song's intro picks straight up.
 
 TITLE: Born in the Bend
-PLACE: rift
+PLACE: rift home
 
 [lights off]
 [fade in 2.5]

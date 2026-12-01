@@ -45,8 +45,11 @@ Put & at the end of a direction to let the next line start at the same time:
 PLACES
 ------
 
-  PLACE: rift              inside the rift: the same neon world as the levels
-                           (a track running off into the haze, arches, cubes)
+  PLACE: rift home         inside Meeko's OWN rift (where he was born): the
+                           neon world of the levels, and it knows him: his
+                           steps are notes and it lights up for his moves
+  PLACE: rift              the same neon world, but someone else's rift: it
+                           doesn't answer him, his steps are just footsteps
   PLACE: city level_3      Calder City, standing in front of rift 3
                            ("back" is where the rift is)
   PLACE: city              Calder City, at the hub
@@ -57,7 +60,7 @@ PLACES
 To change place in the middle of a scene (Meeko stepping through):
 
   [cut to city level_3]    fades to black, the new place, fades back in
-  [cut to rift]
+  [cut to rift]            (or [cut to rift home] for his own)
 
 After a cut everyone is hidden again until the script places them.
 
@@ -264,10 +267,10 @@ little note, in the city a plain footfall. The rift hums, the city has wind.
 Rifts, cracks, flashes, shakes, sparkles, dashes, skids, jumps, the birth and
 the lights coming on all have their own sounds.
 
-In the rift, the rift answers Meeko by itself: every step sends light across
-the floor (with its note), pointing lights up whatever he points at with a
-chime, and jumps, cheers and waves get their own chords. Nothing to write for
-it. The city doesn't answer him. Background music is yours to
+In his own rift (PLACE: rift home) the rift answers Meeko by itself: every step
+is a note and sends light across the floor, pointing lights up whatever he
+points at with a chime, and jumps, cheers and waves get their own chords.
+Someone else's rift (PLACE: rift) and the city don't answer him. Background music is yours to
 add with [music ...].
 
 
