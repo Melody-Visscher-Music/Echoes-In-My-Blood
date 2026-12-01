@@ -1,0 +1,277 @@
+HOW TO WRITE A CUTSCENE
+=======================
+
+Each cutscene is one plain text file in this folder. Its name decides when it
+plays in story mode, the first time only:
+
+  before_level_1.txt    after Meeko steps into rift 1, before the level starts
+  after_level_1.txt     after rift 1 is closed, before the map shows again
+  before_level_2.txt    ... and so on for any level number
+  after_level_3.txt     e.g. Meeko going through and meeting Anne
+
+A file with any other name (like example.txt) never plays by itself. To watch
+any scene while writing, open the story map from the Godot editor, select a
+rift and press Ctrl+Alt+C: it plays that rift's before_/after_ scene, or
+example.txt if it has none. Ctrl+Alt+A plays every story scene back to back
+in story order (before_level_1, after_level_1, before_level_2 ...) and then
+returns to the map. Watching them this way never marks them as seen, so the
+story still plays them at their moments. Hold Esc / B to skip to the next
+one. (Editor only, never in a build.)
+
+
+THE BASICS
+----------
+
+  # Lines starting with # are notes to yourself. The game ignores them.
+
+  PLACE: rift              where it happens (see PLACES below)
+
+  MEEKO: Where... am I?    a line in a speech bubble over Meeko
+  MEEKO (thinks): Huh.     a thought bubble
+  MEEKO (shouts): HEY!     a big, shaky shout
+  ANNE (whispers): Shh.    a small, quiet bubble
+
+  [meeko walks to center]  a stage direction: always in [square brackets]
+
+Lines play one after another. A speech bubble waits for the player to press
+A / Enter / click. Everything else plays and then moves on by itself.
+
+Put & at the end of a direction to let the next line start at the same time:
+
+  [meeko walks to left] &        ([meeko walks to left &] works too)
+  [anne walks to right]    both walk together
+
+
+PLACES
+------
+
+  PLACE: rift              inside the rift: the same neon world as the levels
+                           (a track running off into the haze, arches, cubes)
+  PLACE: city level_3      Calder City, standing in front of rift 3
+                           ("back" is where the rift is)
+  PLACE: city              Calder City, at the hub
+
+  OUTSIDE: level_1         which street the crack looks out on (see THE CRACK);
+                           level_1 if you leave it out
+
+To change place in the middle of a scene (Meeko stepping through):
+
+  [cut to city level_3]    fades to black, the new place, fades back in
+  [cut to rift]
+
+After a cut everyone is hidden again until the script places them.
+
+
+WHERE PEOPLE CAN STAND (marks)
+------------------------------
+
+  center   left   right   far_left   far_right
+  front    back   back_left   back_right
+  offscreen_left   offscreen_right
+  distance         far down the track behind the stage (running off into it)
+
+"front" is nearer the camera's usual spot, "back" further away.
+
+
+CHARACTERS
+----------
+
+Anyone named in the script exists: MEEKO is the real in-game Meeko. ANNE is a
+simple stand-in figure until her model exists (it is picked up automatically
+from assets/Anne.glb when it is there). Any other name gets a stand-in too.
+
+A character is hidden until they appear, enter, or are placed:
+
+  [meeko appears at center]       pops in with a burst of light
+  [meeko is at left]              just there, no effect
+  [anne enters from right]        walks in from off screen to "right"
+  [anne enters from right to center]
+  [anne enters from left running]
+  [meeko walks to back]           walks there
+  [anne walks right to left]      walks from one mark to another (shows
+                                  them if they were hidden: someone passing by)
+  [meeko runs to front]           runs there
+  [meeko leaves right]            walks off screen and is gone
+  [meeko disappears]              vanishes with a burst of light
+  [meeko looks at anne]           turns to face someone
+  [meeko looks at camera]
+  [meeko dashes to offscreen_left]          WAY too fast, with sparks
+  [meeko dashes from back to offscreen_left]  (from one mark to another)
+  [meeko backs away to center]    moves without turning round (scared)
+  [meeko circles anne] &          runs rings round someone until...
+  [meeko stops]                   ...this (put lines in between: they play
+                                  while he runs). [meeko circles anne 3] runs
+                                  three laps and then goes on by itself
+  [meeko trembles]                shakes where he stands
+  [meeko walks to crack]          right up to the crack, hands on the frame
+  [meeko does jump]               plays a move (see MOVES)
+
+
+MOVES (for "does")
+------------------
+
+Meeko has his own cutscene acting, separate from the gameplay moves:
+
+  wave        a big whole-arm "HI!"
+  point       arm out at something ahead
+  peek        leaning in, half crouched, hands by his chest
+  reach       one hand stretched out (hands on the crack's frame)
+  flinch      startled: jolts back, arms up in front of his face
+  cower       curled up small, arms round himself    (also: crouch, duck)
+  excited     bouncing on his toes, fists pumping    (also: bounce)
+  lookaround  where am I? a look one way, then the other
+  think       hand at his chin, head tipped
+  shrug       "I dunno!"
+  proud       hands on hips, chest out
+  laugh       head back, shoulders bouncing
+  gasp        a sharp breath in, hands to his mouth
+  nod         yes
+  no          shakes his head
+  cheer       both arms flung up
+  sad         slumped, head hung
+  skid        stopping hard from a run
+  curl        curled in a ball (before he is born)
+  wake        uncurling from the ball and standing up, ending on...
+  hands       ...staring at his own hands, turning them over
+
+And the gameplay ones still work: run jump hop float land roll slide charge
+shoulder burst punch grind pump walljump
+
+  [meeko looks around]        same as [meeko does lookaround]
+  [meeko sneaks to crack]     creeping walk, knees bent (also: creeps, tiptoes)
+
+Walking uses a real walk now, and backing away a careful step backwards.
+
+
+HOW HE FEELS (moods)
+--------------------
+
+  [meeko feels happy]
+
+How he carries himself until you change it: his tail, ears and posture.
+
+  neutral   relaxed, tail swaying easy
+  happy     tail up and wagging, ears perked
+  excited   tail going wild, bouncy
+  curious   ears forward, head tipped, slow tail
+  scared    tail tucked, ears pinned flat, quick shallow breaths
+  sad       tail down, ears back, slumped
+  shy       ears back a little, tail low, head tipped
+
+He is never still: his tail always sways (with restless bursts, he's a kid
+who can't sit still), he breathes, his ears twitch, and his head turns to
+look at whoever is talking. While his own bubble types, his head bobs with
+the words. [meeko trembles] shakes him for a moment.
+
+
+CAMERA
+------
+
+  [camera wide]               the whole stage
+  [camera full meeko]         all of someone, head to toe
+  [camera close anne front]   in front of their face even if they're looking
+                              away (a reaction shot); works with medium too
+  [camera medium meeko]       waist up on someone
+  [camera close meeko]        face close-up
+  [camera low meeko]          from below, looking up at them (heroic)
+  [camera high meeko]         from above, looking down on them
+  [camera two meeko anne]     both of them in shot
+  [camera over meeko anne]    over Meeko's shoulder, looking at Anne
+  [camera orbit meeko]        slowly circles someone until the next camera line
+
+Add "slow" to glide there instead of cutting:  [camera close meeko slow]
+
+
+EFFECTS
+-------
+
+  [wait 2]                    a pause, in seconds
+  [fade in 1.5]               from black, in seconds
+  [fade out 1]                to black
+  [flash]                     a white flash
+  [shake]                     the camera shakes   ([shake 2] for a bigger one)
+  [rift opens at back]        a rift tears open at a mark
+  [rift closes]               every open rift closes
+  [lights off]                the rift's neon goes dark
+  [lights on]                 the neon wakes up, from near to far
+  [energy gathers at center]  the rift's light pulls into one glowing point
+                              that swells and bursts (then: [meeko appears])
+  [music res://audio/Some Song.wav]   play music (any song file in the project)
+  [music none]                fade the music out
+
+NAMES AND ANNE'S THINGS
+-----------------------
+
+Meeko's bubbles say ???? until the story names him:
+
+  [name meeko]               from this line on (and in every scene after),
+                             his bubbles say MEEKO
+
+Anne can carry her field reader or the glowing flask from her lab:
+
+  [anne holds scanner]       the reader, held up in front of her; it ticks
+                             quietly while she holds it
+  [scanner spikes]           the reading goes wild: alarm beeps, screen strobing
+  [anne holds flask]         the flask (for her lab scenes)
+  [anne lowers scanner]      puts away whatever she's holding
+
+Anne's own moves (for "does"): wave, point, shrug, think, crossed (arms
+folded), whoa (hands up, startled), facepalm, hip (hand on her hip, her
+concept-art pose). wave, point, shrug, whoa and facepalm play once; the rest
+hold until [anne does idle]. Her hands also move a little while she talks.
+
+Anne's face: [anne feels happy] — smug (her usual), neutral, happy, surprised,
+curious, annoyed, sad, scared, laugh. She blinks, her eyes follow what she
+looks at, her mouth moves while she talks, and some moves bring a face with
+them (whoa = surprised, facepalm = annoyed, wave = happy, think = curious).
+
+In a city street, [rift closes] closes the level's rift: a flash, and it stays
+where it was, dimmed, the way closed rifts look on the story map.
+
+
+THE CRACK
+---------
+
+A tear in the rift with the normal world behind it: the real Calder City, seen
+from the rift's mouth, grey and still.
+
+  [crack opens at back]       tears open at a mark (back if you leave it out)
+  [crack is at back]          already there (no tearing open)
+  [crack closes]
+  [meeko looks at crack]      "crack" works anywhere a person's name does
+  [camera over meeko crack]   over Meeko's shoulder, looking through it
+  [camera close crack]
+
+Put "outside" in a line to have someone out there, in the still world,
+seen through the crack:
+
+  [anne walks outside right to left]
+  [anne is outside at center]
+  [anne looks outside at crack]    from out there, "crack" (or "camera") is
+                                   looking back in at the crack
+
+The crack only shows the middle of the street, so "left" and "right" outside
+are just out of view: walking from right to left is passing by.
+
+
+SOUND
+-----
+
+You don't write sound: it follows what happens. Talking babbles in each
+character's voice as the bubble types (whispers breathe, thoughts bloop,
+shouts are louder). Footsteps follow whoever walks: in the rift every step is a
+little note, in the city a plain footfall. The rift hums, the city has wind.
+Rifts, cracks, flashes, shakes, sparkles, dashes, skids, jumps, the birth and
+the lights coming on all have their own sounds.
+
+In the rift, the rift answers Meeko by itself: every step sends light across
+the floor (with its note), pointing lights up whatever he points at with a
+chime, and jumps, cheers and waves get their own chords. Nothing to write for
+it. The city doesn't answer him. Background music is yours to
+add with [music ...].
+
+
+Every cutscene starts from black and fades in by itself, unless it starts with
+its own [fade in ...]. It fades out by itself at the end.
+
+Players can hold Esc / B to skip.

@@ -1421,7 +1421,7 @@ func _input(event: InputEvent) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and (event as InputEventKey).pressed and not (event as InputEventKey).is_echo():
 		var k := event as InputEventKey
-		if k.physical_keycode == KEY_D and k.ctrl_pressed and k.alt_pressed:
+		if OS.has_feature("editor") and k.physical_keycode == KEY_D and k.ctrl_pressed and k.alt_pressed:
 			get_viewport().set_input_as_handled()
 			_toggle_dev_mapper_entry()
 			return

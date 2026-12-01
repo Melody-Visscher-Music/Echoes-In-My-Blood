@@ -103,11 +103,15 @@ static func build(vbox: VBoxContainer, s: float, section: Callable, row: Callabl
 	g = _group(vbox, s, section, "MODES")
 	row.call(g, "Story Mode", "Travel the city map — clearing a level reveals the next rift", s)
 	row.call(g, "Freeplay",   "Pick any song from the list", s)
+	row.call(g, "Modifiers",  "M / X in the song list (free play only)  ·  speed, failing, fewer gates, timing, "
+		+ "sight, healing, precision, helpers  ·  easier = less score, harder = more", s)
 	row.call(g, "Tutorial",   "A fixed, hand-made layout — learn the mechanics", s)
 	row.call(g, "Seeded",     "The same gate layout every time for a song", s)
 	row.call(g, "Random",     "A fresh layout every attempt", s)
-	row.call(g, "Practice",   "P / Y in the song list  ·  pick a part, slow it down, loop it  ·  "
-		+ "nothing is saved and you can't fail", s)
+	row.call(g, "Practice",   "P / Y in the song list  ·  start and end anywhere, 50–150 % speed, lead-in, "
+		+ "loop, demo  ·  nothing is saved", s)
+	row.call(g, "Checkpoints", "In practice: C / Back places one, R / Y goes back to it, Backspace removes "
+		+ "the last, [ ] / D-pad ↓↑ change speed  ·  lives: unlimited, normal or one miss", s)
 
 
 static func _group(vbox: VBoxContainer, s: float, section: Callable, title: String) -> VBoxContainer:

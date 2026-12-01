@@ -734,11 +734,13 @@ func _physics_process(delta: float) -> void:
 	_anim_time += delta
 	_update_character_anim(delta)
 
-## DEVTOOLS — set by scripts/dev/AutoPilot.gd while it is driving. Every read
+## Set by DemoPilot (practice DEMO, and the dev autoplay built on it) while it
+## is driving. Every read
 ## of the real keyboard / controller below is skipped, so a stray press cannot
 ## knock the autopilot off; it acts through request_action(), the tap signals
 ## and dev_grind_hold instead. Pause is handled by the Section, not here, so it
-## still works. Remove both with the testing console.
+## still works. Keep these when the testing console is removed: the practice
+## demo needs them.
 var dev_autopilot: bool = false
 var dev_grind_hold: bool = false
 
@@ -1358,12 +1360,16 @@ func _attach_so_fluffy(model: Node3D) -> void:
 	if body_node == null:
 		return
 	_so_fluffy_node = body_node
+	# No fur over the eyes: the shells stand further off the skin than the eyes
+	# do, so without this the face is a solid ball of fur from the front.
+	_mask_fur_round_eyes(model, body_node, "Body")
 
 	# ── Accent: TailTip + WhiteFur (shared lighter colour) ─────────────────
 	for accent_name: String in ["TailTip", "WhiteFur"]:
 		var accent_node: Node = _attach.call(accent_name)
 		if accent_node != null:
 			_so_fluffy_accent_nodes.append(accent_node)
+			_mask_fur_round_eyes(model, accent_node, accent_name)
 
 	# ── Apply shape / physics to ALL nodes via _set_fur_all ────────────────
 	_set_fur_all(&"number_of_shells",         GraphicsQuality.scale_fur_shells(fur_shells))
@@ -1397,6 +1403,132 @@ func _attach_so_fluffy(model: Node3D) -> void:
 	# ── Apply colours separately (body vs accent) ──────────────────────────
 	_sync_fur_color()
 	_sync_accent_color()
+
+
+## Radius round each eye with no fur at all, and where it is back to full
+## length, in the model's own units (he is about 1.9 tall in them).
+const _EYE_BARE_R: float = 0.085
+const _EYE_FADE_R: float = 0.15
+
+
+## Paints a fur-length mask for one furred mesh: white (full fur) everywhere,
+## black (no fur) on the skin round the eyes, fading back to white a little
+## further out. SO FLUFFY reads it as heightmap_texture.
+##
+## Worked out from the model itself rather than painted by hand: the Eye_L /
+## Eye_R meshes say where the eyes are, and every triangle of the furred mesh
+## near them is filled into the mask at its UVs, so re-exporting the model (or
+## moving the eyes) keeps working. Rest pose: the eyes and the body share the
+## skeleton's rest space, which is what both meshes' vertices are in.
+##
+## Painting one is slow (seconds, in GDScript), so each mask is painted once and
+## saved under assets/fur_masks/ — named by the mesh and its vertex count, so a
+## re-exported model gets a fresh one — and loaded from there ever after. In
+## memory it is cached too, so retrying a level never even reloads it.
+const _FUR_MASK_DIR: String = "res://assets/fur_masks/"
+static var _fur_mask_cache: Dictionary = {}
+
+
+func _mask_fur_round_eyes(model: Node3D, fur_node: Node, mesh_name: String) -> void:
+	var mesh_node: MeshInstance3D = model.find_child(mesh_name, true, false) as MeshInstance3D
+	if mesh_node == null or mesh_node.mesh == null:
+		return
+	var vcount: int = 0
+	for si in mesh_node.mesh.get_surface_count():
+		vcount += mesh_node.mesh.surface_get_array_len(si)
+	var key: String = "%s_%d" % [mesh_name, vcount]
+	if _fur_mask_cache.has(key):
+		if _fur_mask_cache[key] != null:
+			fur_node.set("heightmap_texture", _fur_mask_cache[key])
+		return
+	var path: String = _FUR_MASK_DIR + key + "_eye_mask.png"
+	if ResourceLoader.exists(path):
+		var saved: Texture2D = load(path) as Texture2D
+		_fur_mask_cache[key] = saved
+		if saved != null:
+			fur_node.set("heightmap_texture", saved)
+		return
+	var painted_tex: Texture2D = _paint_fur_eye_mask(model, mesh_node)
+	_fur_mask_cache[key] = painted_tex
+	if painted_tex == null:
+		return
+	fur_node.set("heightmap_texture", painted_tex)
+	# Saved from the editor only (an exported game ships with the files).
+	if OS.has_feature("editor"):
+		DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(_FUR_MASK_DIR))
+		painted_tex.get_image().save_png(ProjectSettings.globalize_path(path))
+
+
+## The slow part: paints the mask. Null when no part of the mesh is near an eye.
+func _paint_fur_eye_mask(model: Node3D, mesh_node: MeshInstance3D) -> Texture2D:
+	var eyes: Array[Vector3] = []
+	for en: String in ["Eye_L", "Eye_R"]:
+		var e: MeshInstance3D = model.find_child(en, true, false) as MeshInstance3D
+		if e != null and e.mesh != null:
+			# Into the furred mesh's space (both hang off the same skeleton).
+			var c: Vector3 = mesh_node.transform.affine_inverse() * (e.transform * e.get_aabb().get_center())
+			eyes.append(c)
+	if eyes.is_empty():
+		return null
+	const N: int = 512
+	var img := Image.create(N, N, false, Image.FORMAT_L8)
+	img.fill(Color.WHITE)
+	var painted: bool = false
+	for s in mesh_node.mesh.get_surface_count():
+		var arr: Array = mesh_node.mesh.surface_get_arrays(s)
+		var verts: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+		var uvs: PackedVector2Array = arr[Mesh.ARRAY_TEX_UV] if arr[Mesh.ARRAY_TEX_UV] != null else PackedVector2Array()
+		if uvs.size() != verts.size():
+			continue
+		var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX] if arr[Mesh.ARRAY_INDEX] != null else PackedInt32Array()
+		var tri_count: int = (idx.size() if not idx.is_empty() else verts.size()) / 3
+		for t in tri_count:
+			var i0: int = idx[t * 3] if not idx.is_empty() else t * 3
+			var i1: int = idx[t * 3 + 1] if not idx.is_empty() else t * 3 + 1
+			var i2: int = idx[t * 3 + 2] if not idx.is_empty() else t * 3 + 2
+			var p0: Vector3 = verts[i0]
+			var near: bool = false
+			for c2: Vector3 in eyes:
+				if p0.distance_to(c2) < _EYE_FADE_R + 0.15:
+					near = true
+					break
+			if not near:
+				continue
+			painted = true
+			_fill_mask_tri(img, N, [p0, verts[i1], verts[i2]], [uvs[i0], uvs[i1], uvs[i2]], eyes)
+	if not painted:
+		return null
+	return ImageTexture.create_from_image(img)
+
+
+## Fills one triangle into the mask at its UVs; each texel gets the fur
+## length for the distance from its point on the surface to the nearest eye.
+func _fill_mask_tri(img: Image, n: int, p: Array, uv: Array, eyes: Array[Vector3]) -> void:
+	var a: Vector2 = (uv[0] as Vector2) * float(n)
+	var b: Vector2 = (uv[1] as Vector2) * float(n)
+	var c: Vector2 = (uv[2] as Vector2) * float(n)
+	var mn: Vector2 = a.min(b).min(c).floor()
+	var mx: Vector2 = a.max(b).max(c).ceil()
+	var den: float = (b.y - c.y) * (a.x - c.x) + (c.x - b.x) * (a.y - c.y)
+	if absf(den) < 1e-8:
+		return
+	for y in range(int(mn.y), int(mx.y) + 1):
+		for x in range(int(mn.x), int(mx.x) + 1):
+			var q := Vector2(float(x) + 0.5, float(y) + 0.5)
+			var w0: float = ((b.y - c.y) * (q.x - c.x) + (c.x - b.x) * (q.y - c.y)) / den
+			var w1: float = ((c.y - a.y) * (q.x - c.x) + (a.x - c.x) * (q.y - c.y)) / den
+			var w2: float = 1.0 - w0 - w1
+			if w0 < -0.02 or w1 < -0.02 or w2 < -0.02:
+				continue
+			var pt: Vector3 = (p[0] as Vector3) * w0 + (p[1] as Vector3) * w1 + (p[2] as Vector3) * w2
+			var d: float = INF
+			for e: Vector3 in eyes:
+				d = minf(d, pt.distance_to(e))
+			var v: float = clampf((d - _EYE_BARE_R) / (_EYE_FADE_R - _EYE_BARE_R), 0.0, 1.0)
+			var px: int = posmod(x, n)
+			var py: int = posmod(y, n)
+			if v < img.get_pixel(px, py).r:
+				img.set_pixel(px, py, Color(v, v, v))
 
 
 func _build_character_procedural() -> void:

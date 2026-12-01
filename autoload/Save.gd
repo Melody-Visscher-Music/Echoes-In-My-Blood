@@ -365,6 +365,34 @@ func set_story_time(t: float) -> void:
 	_write()
 
 
+## Story cutscenes already watched, so each plays by itself only once. Kept
+## with the rest of story progress (so clearing that resets these too).
+func has_seen_cutscene(id: String) -> bool:
+	return (_cfg.get_value(S_STORY, "seen_cutscenes", []) as Array).has(id)
+
+
+func mark_cutscene_seen(id: String) -> void:
+	var seen: Array = _cfg.get_value(S_STORY, "seen_cutscenes", []) as Array
+	if not seen.has(id):
+		seen.append(id)
+		_cfg.set_value(S_STORY, "seen_cutscenes", seen)
+		_write()
+
+
+## Characters whose name the story has given them (Meeko's speech bubbles say
+## "????" until he and Anne pick his name). Story progress, cleared with it.
+func is_named(who: String) -> bool:
+	return (_cfg.get_value(S_STORY, "named", []) as Array).has(who)
+
+
+func set_named(who: String) -> void:
+	var named: Array = _cfg.get_value(S_STORY, "named", []) as Array
+	if not named.has(who):
+		named.append(who)
+		_cfg.set_value(S_STORY, "named", named)
+		_write()
+
+
 ## Wipes story progress, putting the map back to its opening state (dev tool).
 ## Leaves records and the profile alone — this is the map, not the player.
 func clear_story_progress() -> void:

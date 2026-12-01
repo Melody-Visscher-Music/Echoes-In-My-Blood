@@ -853,7 +853,37 @@ func _pick_random_lyric_font() -> void:
 	_lyric_font = load("res://fonts/" + files[randi() % files.size()])
 
 
+## Free-play modifiers for this run (Modifiers.gd), or empty: story mode and
+## practice never read them. Read first thing, because some of them change how
+## the chart is built.
+var _mods: Dictionary = {}
+var _mod_speed: bool = false          # a speed modifier is driving Engine.time_scale
+var _mod_nofail: bool = false
+var _mod_miss_limit: int = 0          # >0: the run ends on this many misses
+var _mod_window: float = 1.0          # hit window scale
+var _mod_noheal: bool = false
+var _mod_precision: bool = false
+
+
+func _read_mods() -> void:
+	_mods = {}
+	if Run.in_story_mode() or not Run.practice.is_empty() or not Modifiers.any(Run.modifiers_live):
+		return
+	_mods = Run.modifiers_live.duplicate()
+	var f: Variant = Modifiers.value(_mods, "fail")
+	_mod_nofail = f is String and String(f) == "nofail"
+	_mod_miss_limit = int(f) if (f is int) else 0
+	_mod_window = float(Modifiers.value(_mods, "window"))
+	_mod_noheal = not bool(Modifiers.value(_mods, "heal"))
+	_mod_precision = bool(Modifiers.value(_mods, "precision"))
+
+
+func _mod(id: String) -> Variant:
+	return Modifiers.value(_mods, id) if not _mods.is_empty() else Modifiers.value({}, id)
+
+
 func _ready() -> void:
+	_read_mods()
 	DevTools.attach(self)   # DEVTOOLS — temporary testing console, remove before release
 	_load_t0 = Time.get_ticks_msec()
 	load_timings.clear()
@@ -867,6 +897,7 @@ func _ready() -> void:
 	_menus.name = "Menus"
 	add_child(_menus)
 	_menus.pause_chosen.connect(_pause_confirm)
+	_menus.pause_adjust.connect(_practice_pause_adjust)
 	_menus.death_chosen.connect(_death_confirm)
 	_menus.results_chosen.connect(_end_confirm)
 	_build_loading_ui()
@@ -898,6 +929,11 @@ func _ready() -> void:
 	color_cycle_enabled  = GameConfig.color_cycle_enabled
 	color_cycle_period_s = GameConfig.color_cycle_period_s
 	gate_preview_beats  = GameConfig.gate_preview_beats
+	# HIDDEN: normally a gate shows at least 36 m out; this lets it appear only
+	# about two-thirds of a second before he reaches it.
+	if String(_mod("sight")) == "hidden":
+		gate_preview_beats = 1.5
+		min_gate_preview_distance = 12.0
 	_resolve_beatmap_from_run()
 
 	await _loading_step("Loading level…", 0.05)
@@ -1010,6 +1046,7 @@ func _ready() -> void:
 	_cam_prev_lane = player.current_lane
 	_practice_setup()
 	_practice_hud()
+	_apply_mods()
 
 	if _loading_layer != null:
 		_loading_layer.queue_free()
@@ -1192,6 +1229,11 @@ func _process(delta: float) -> void:
 	if _practice_on and t_s >= _practice_t1 and not _song_finish_pending:
 		_practice_reached_end()
 		return
+	if _practice_on and not _practice_go_shown and _practice_go_t > _practice_t0 + 0.1 \
+			and t_s >= _practice_go_t:
+		_practice_go_shown = true
+		if _hud != null and _hud.has_method("show_callout"):
+			_hud.show_callout("▶  GO", UiStyle.CYAN, 0.35, 0.3)
 
 	# First frames of a song on a device whose sound runs late: the stream is
 	# playing but none of it has reached the ear yet. Let him go when it does.
@@ -1356,8 +1398,10 @@ func _process(delta: float) -> void:
 	# Fall detection — show death/retry screen if player drops into the void
 	if not _fell and player.global_position.y < -12.0:
 		# DEVTOOLS — no-death puts him back on the track instead. Remove with the console.
-		if (dev_no_death and DevTools.no_death) or _practice_on:
+		if (dev_no_death and DevTools.no_death) or (_practice_on and dev_no_death) or _mod_nofail:
 			_dev_rescue()
+		elif _practice_on:
+			_practice_fail()
 		else:
 			_fell = true
 			_trigger_death()
@@ -1656,6 +1700,10 @@ func _load_chart_and_build_plan() -> void:
 	gameplay_events = _thin_beats(gameplay_events, _min_gap_s)
 
 	_runner_avg_beat_s = _estimate_runner_avg_beat_s(gameplay_events)
+	# FEWER GATES modifier: at most about one gate a beat. Thinned after the beat
+	# length is measured, so the run's physics and timing still follow the song.
+	if String(_mod("gates")) == "fewer":
+		gameplay_events = _thin_beats(gameplay_events, _runner_avg_beat_s * 1.05)
 
 	# Calibrate player physics NOW (not after this function returns) so the wall-jump
 	# feasibility check used during plan building sees the correct BPM-scaled gravity
@@ -5877,7 +5925,7 @@ func _judge_passed_unhit_gates_by_position() -> void:
 		# physics transform sync and the process-rate miss-check race each other.
 		# We instead check directly: if the player is in the gate's depth window
 		# AND in the correct physical state, count it as a hit immediately.
-		if player_z >= gate_z - gate_depth * 0.45 and player_z <= gate_z + gate_depth * 0.45:
+		if player_z >= gate_z - gate_depth * 0.45 * _mod_window and player_z <= gate_z + gate_depth * 0.45 * _mod_window:
 			var passed: bool = false
 			match action:
 				"jump":
@@ -5889,7 +5937,7 @@ func _judge_passed_unhit_gates_by_position() -> void:
 						var cs: TrackSeg   = _track_segs[_last_seg_idx] as TrackSeg
 						var seg_ctr: Vector3 = cs.origin + cs.direction * (_player_path_dist - cs.path_start)
 						var cur_lat: float   = (player.global_position - seg_ctr).dot(cs.right)
-						passed = abs(cur_lat - player.lane_xs[safe_lane]) < lane_blocker_width * 0.55
+						passed = abs(cur_lat - player.lane_xs[safe_lane]) < lane_blocker_width * 0.55 * _mod_window
 			if passed:
 				gate_judged[i] = true
 				gate_success[i] = true
@@ -5898,7 +5946,7 @@ func _judge_passed_unhit_gates_by_position() -> void:
 
 		# ── Standard miss (non-wall-jump gates only) ───────────────────────
 		# Once the player is clearly past the gate and never triggered it, miss.
-		if player_z > gate_z + (gate_depth * 0.65):
+		if player_z > gate_z + (gate_depth * maxf(0.65, 0.45 * _mod_window + 0.2)):
 			gate_judged[i] = true
 			gate_success[i] = false
 			_check_near_miss(i, entry, action)
@@ -6226,7 +6274,7 @@ func _parse_electric_zones(d: Dictionary) -> void:
 			_electric_zones.append({"start_t": 0.0, "end_t": 99999.0})
 	# DEVTOOLS — "whole song electric" from the testing console. Remove with it.
 	# Starts a few seconds in so the blackout's arrival can still be seen.
-	if DevTools.all_electric:
+	if DevTools.all_electric or String(_mod("sight")) == "blackout":
 		_electric_zones.clear()
 		_electric_zones.append({"start_t": 3.0, "end_t": 99999.0})
 
@@ -7420,7 +7468,7 @@ func _on_gate_scored(success: bool) -> void:
 		# can bank points in there, you cannot repair yourself. What made this
 		# feel unfair at first was not the rule, it was having only one gate of
 		# warning to go with it; the preview was widened instead.
-		if not in_zone:
+		if not in_zone and not _mod_noheal:
 			_health_pct = clamp(_health_pct + 0.05, 0.0, 1.0)
 		elif _menace != null and player != null:
 			# Through clean — but the arc still reached for him.
@@ -7449,6 +7497,11 @@ func _on_gate_scored(success: bool) -> void:
 		if _shield != null and _shield.try_absorb():
 			_gates_missed += 1
 			_update_hud_score()
+			return
+		# Practice, ONE MISS: any miss and it is back to the checkpoint.
+		if _practice_on and _practice_lives == "onemiss":
+			_gates_missed += 1
+			_practice_fail()
 			return
 		if _fever != null:
 			_fever.on_miss()
@@ -7487,6 +7540,10 @@ func _on_gate_scored(success: bool) -> void:
 			_sfx_miss.play()
 		if _health_pct <= 0.0 and not dev_no_death:
 			_trigger_death()
+		elif _mod_miss_limit > 0:
+			_mods_hud()
+			if _gates_missed >= _mod_miss_limit:
+				_trigger_death()   # out of misses: the run is over
 
 
 func _show_streak_milestone(combo: int) -> void:
@@ -7544,6 +7601,11 @@ func _roll_fresh_seed() -> void:
 func _trigger_death() -> void:
 	if _song_finish_pending:
 		return
+	if _practice_on:
+		_practice_fail()   # NORMAL lives: out of health → back to the checkpoint
+		return
+	if _mod_speed:
+		_practice_restore_speed()   # the death card at normal speed
 	_song_finish_pending = true   # blocks further scoring and re-entry
 	GameConfig.rumble(0.6, 1.0, 0.6)
 	_warm_exit_screen()
@@ -7605,11 +7667,17 @@ func _unhandled_input(event: InputEvent) -> void:
 
 	# ── Dev: Ctrl+Alt+H → wipe all high scores ───────────────────────────────
 	var key_ev := event as InputEventKey
-	if key_ev != null and key_ev.ctrl_pressed and key_ev.alt_pressed \
+	if OS.has_feature("editor") and key_ev != null and key_ev.ctrl_pressed and key_ev.alt_pressed \
 			and key_ev.physical_keycode == KEY_H:
 		vp.set_input_as_handled()
 		Save.clear_all_high_scores()
 		_hud_show_dev_toast("High scores cleared")
+		return
+
+	# ── Practice controls: checkpoints, back to one, live speed ─────────────
+	if _practice_on and _level_started and not _paused and not _song_finish_pending \
+			and _practice_key(event):
+		vp.set_input_as_handled()
 		return
 
 	# ── End screen navigation ────────────────────────────────────────────────
@@ -7695,12 +7763,22 @@ func _update_camera_fx(delta: float) -> void:
 
 
 # ── Practice mode ─────────────────────────────────────────────────────────────
-# Song select hands over Run.practice = {song, t0, t1, speed, loop, label}.
-# The level is built exactly as normal (same seed, so a loop is the same
-# layout), then everything before t0 is skipped silently, he is moved down the
-# track to where the song will be, and the music starts at t0. At t1 it either
-# reloads (loop) or shows the results. Nothing is saved, and he cannot fail:
-# health never runs out and a fall puts him back on the track.
+# Song select hands over Run.practice = {song, t0, t1, speed, loop, label,
+# lead_beats, lives, ramp, demo, restart_at}. The level is built exactly as
+# normal (same seed, so a loop is the same layout), then everything before the
+# start is skipped silently, he is moved down the track to where the song will
+# be, and the music starts there. At t1 it either reloads (loop) or shows the
+# results. Nothing is saved.
+#
+# While practising:
+#   C / Back        place a checkpoint where he is (kept for the session)
+#   R / Y           back to the last checkpoint behind him (or the start)
+#   Backspace       remove the checkpoint placed last
+#   [ ] / D-pad ↓↑  slower / faster, live (50–150 %)
+# Lives: UNLIMITED (cannot fail, falls are rescued), NORMAL (health counts; at
+# zero, back to the last checkpoint) or ONE MISS (any miss sends him back).
+# Speed-up raises the speed 5 % after every loop with no misses, up to 100 %.
+# A lead-in starts that many beats before the chosen point (or checkpoint).
 
 var _practice_on: bool = false
 var _practice_t0: float = 0.0
@@ -7708,6 +7786,14 @@ var _practice_t1: float = INF
 var _practice_speed: float = 1.0
 var _practice_loop: bool = false
 var _practice_pitch_fx: AudioEffectPitchShift = null
+var _practice_lives: String = "inf"
+var _practice_ramp: bool = false
+var _practice_go_t: float = -1.0       # the point asked for (the lead-in runs up to it)
+var _practice_go_shown: bool = false
+var _practice_failing: bool = false
+var _practice_flags: Array[Node3D] = []
+const _PRACTICE_SPEEDS: Array[float] = [0.5, 0.6, 0.7, 0.75, 0.8, 0.9, 1.0, 1.1, 1.25, 1.5]
+const _PRACTICE_MAX_CPS: int = 12
 
 
 func _practice_setup() -> void:
@@ -7715,12 +7801,22 @@ func _practice_setup() -> void:
 	if pr.is_empty() or Run.in_story_mode() or String(pr.get("song", "")) != Run.current_song_key:
 		return
 	_practice_on = true
-	_practice_speed = clampf(float(pr.get("speed", 1.0)), 0.25, 1.0)
+	_practice_speed = clampf(float(pr.get("speed", 1.0)), 0.25, 1.5)
 	_practice_loop = bool(pr.get("loop", false))
 	_practice_t1 = float(pr.get("t1", INF))
-	dev_no_death = true
+	_practice_lives = String(pr.get("lives", "inf"))
+	_practice_ramp = bool(pr.get("ramp", false))
+	# NORMAL lives play with health for real; the other two cannot die.
+	dev_no_death = _practice_lives != "normal"
+	if bool(pr.get("demo", false)):
+		_practice_add_demo()
 	var spd: float = player.forward_speed
-	var t0: float = maxf(0.0, float(pr.get("t0", 0.0)))
+	var restart_at: float = float(pr.get("restart_at", -1.0))
+	var asked: float = restart_at if restart_at >= 0.0 else float(pr.get("t0", 0.0))
+	_practice_go_t = asked
+	# The lead-in: a few beats of run-up before the point asked for.
+	var lead_s: float = float(int(pr.get("lead_beats", 0))) * maxf(_runner_avg_beat_s, 0.2)
+	var t0: float = maxf(0.0, asked - lead_s)
 	# Never drop him into the middle of something that has to be entered from
 	# its start: back up to just before it instead.
 	for _pass in 2:
@@ -7741,6 +7837,7 @@ func _practice_setup() -> void:
 			if t0 > r0 - 1.5 and t0 < r1:
 				t0 = maxf(0.0, r0 - 2.0)
 	_practice_t0 = t0
+	_practice_build_flags()
 	if t0 <= 0.05:
 		_practice_t0 = 0.0
 		return
@@ -7782,23 +7879,45 @@ func _practice_setup() -> void:
 func _practice_hud() -> void:
 	if not _practice_on or _hud == null or not _hud.has_method("set_practice_tag"):
 		return
-	_hud.set_practice_tag("PRACTICE  ·  %d%%%s" % [roundi(_practice_speed * 100.0),
-		"  ·  LOOP" if _practice_loop else ""])
+	var cps: Array = Run.practice_checkpoints.get(Run.current_song_key, []) as Array
+	var lives: String = {"inf": "", "normal": "  ·  LIVES ON", "onemiss": "  ·  ONE MISS"}.get(_practice_lives, "")
+	_hud.set_practice_tag("PRACTICE%s  ·  %d%%%s%s%s\nC  CHECKPOINT   R  BACK TO IT   [ ]  SPEED" % [
+		"  ·  DEMO" if bool(Run.practice.get("demo", false)) else "",
+		roundi(_practice_speed * 100.0),
+		"  ·  LOOP" if _practice_loop else "",
+		("  ·  %d CP" % cps.size()) if not cps.is_empty() else "",
+		lives])
 
 
 ## Slow-down: the whole game runs slower (physics, animation, effects), and the
 ## song with it, pitch-corrected so it stays in key. Jump arcs and the climb
 ## are identical in song time, so nothing becomes impossible at a low speed.
 func _practice_apply_speed() -> void:
-	if not _practice_on or _practice_speed >= 0.999:
+	if not (_practice_on or _mod_speed) or absf(_practice_speed - 1.0) < 0.001:
 		return
 	Engine.time_scale = _practice_speed
 	music.pitch_scale = _practice_speed
+	# PITCH FOLLOWS: the song simply plays faster or slower — higher or lower,
+	# like a record — with no pitch correction, which is the cleanest sound.
+	if _pitch_follow():
+		return
 	var bus: int = AudioServer.get_bus_index("Music")
 	if bus >= 0:
 		_practice_pitch_fx = AudioEffectPitchShift.new()
 		_practice_pitch_fx.pitch_scale = 1.0 / _practice_speed
+		# Quality over the defaults (oversampling 4): the phase vocoder smears
+		# less between frames, which is most of the warble and metallic ring a
+		# stretched song had. Costs a little more CPU on the music bus only.
+		_practice_pitch_fx.oversampling = 16
+		_practice_pitch_fx.fft_size = AudioEffectPitchShift.FFT_SIZE_2048
 		AudioServer.add_bus_effect(bus, _practice_pitch_fx)
+
+
+## Whether a changed speed should let the song's pitch move with it.
+func _pitch_follow() -> bool:
+	if _practice_on:
+		return bool(Run.practice.get("pitch_follow", false))
+	return String(_mod("pitch")) == "follow"
 
 
 func _practice_restore_speed() -> void:
@@ -7815,7 +7934,11 @@ func _practice_restore_speed() -> void:
 ## The end of the practice part.
 func _practice_reached_end() -> void:
 	if _practice_loop:
-		get_tree().reload_current_scene()   # same seed → the same layout again
+		# Speed-up: a loop with no misses earns 5 %, up to full speed.
+		if _practice_ramp and _gates_missed == 0 and _practice_speed < 0.999:
+			Run.practice["speed"] = minf(1.0, snappedf(_practice_speed + 0.05, 0.01))
+			Run.practice["ramped"] = true
+		_practice_reload(-1.0)   # same seed → the same layout again
 		return
 	_song_finish_pending = true
 	_practice_restore_speed()
@@ -7823,6 +7946,274 @@ func _practice_reached_end() -> void:
 	player.velocity = Vector3.ZERO
 	music.stop()
 	_spawn_results_panel()
+
+
+## Reloads the practice at song time `at` (a checkpoint), or at the part's own
+## start when `at` is negative. Same seed, so the same layout.
+func _practice_reload(at: float) -> void:
+	Run.practice["restart_at"] = at
+	Run.practice["speed"] = _practice_speed if not Run.practice.has("ramped") \
+		else float(Run.practice.get("speed", _practice_speed))
+	_practice_restore_speed()
+	get_tree().reload_current_scene()
+
+
+## Failed under NORMAL or ONE MISS: a beat of red, then back to the last
+## checkpoint behind him (or the start of the part).
+func _practice_fail() -> void:
+	if _practice_failing:
+		return
+	_practice_failing = true
+	_song_finish_pending = true
+	if player != null:
+		player.input_disabled = true
+	_hud_flash_color(Color(1.0, 0.15, 0.2, 0.35), 0.5)
+	if _hud != null and _hud.has_method("show_callout"):
+		_hud.show_callout("BACK TO CHECKPOINT", Color(1.0, 0.35, 0.45), 0.5, 0.4)
+	GameConfig.rumble(0.5, 0.8, 0.3)
+	var at: float = _practice_cp_before(_song_time())
+	get_tree().create_timer(0.75 * maxf(_practice_speed, 0.5)).timeout.connect(
+		func() -> void: _practice_reload(at))
+
+
+## The latest checkpoint at least half a second behind song time t, or -1.
+func _practice_cp_before(t: float) -> float:
+	var best: float = -1.0
+	for cp: float in (Run.practice_checkpoints.get(Run.current_song_key, []) as Array):
+		if cp < t - 0.5 and cp > best and cp >= float(Run.practice.get("t0", 0.0)) - 0.01:
+			best = cp
+	return best
+
+
+func _practice_key(event: InputEvent) -> bool:
+	var k := event as InputEventKey
+	var j := event as InputEventJoypadButton
+	var code: int = k.physical_keycode if k != null else -1
+	var btn: int = j.button_index if j != null else -1
+	if code == KEY_C or btn == JOY_BUTTON_BACK:
+		_practice_place_cp()
+		return true
+	if code == KEY_R or btn == JOY_BUTTON_Y:
+		_practice_reload(_practice_cp_before(_song_time()))
+		return true
+	if code == KEY_BACKSPACE:
+		var cps: Array = Run.practice_checkpoints.get(Run.current_song_key, []) as Array
+		if not cps.is_empty():
+			cps.pop_back()
+			_practice_build_flags()
+			_practice_hud()
+			_practice_toast("CHECKPOINT REMOVED")
+		return true
+	if code == KEY_BRACKETLEFT or btn == JOY_BUTTON_DPAD_DOWN:
+		_practice_step_speed(-1)
+		return true
+	if code == KEY_BRACKETRIGHT or btn == JOY_BUTTON_DPAD_UP:
+		_practice_step_speed(1)
+		return true
+	return false
+
+
+func _practice_place_cp() -> void:
+	if _smash != null and _smash.is_mashing():
+		return   # every press is the mash there
+	var t: float = _song_time()
+	var key: String = Run.current_song_key
+	if not Run.practice_checkpoints.has(key):
+		Run.practice_checkpoints[key] = []
+	var cps: Array = Run.practice_checkpoints[key]
+	for cp: float in cps:
+		if absf(cp - t) < 1.0:
+			_practice_toast("ALREADY A CHECKPOINT HERE")
+			return
+	if cps.size() >= _PRACTICE_MAX_CPS:
+		cps.pop_front()
+	cps.append(t)
+	_practice_build_flags()
+	_practice_hud()
+	_practice_toast("CHECKPOINT %d  ·  %d:%04.1f" % [cps.size(), int(t) / 60, fmod(t, 60.0)])
+	GameConfig.rumble(0.3, 0.0, 0.08)
+
+
+func _practice_step_speed(dir: int) -> void:
+	var i: int = 6
+	var best: float = INF
+	for k in _PRACTICE_SPEEDS.size():
+		if absf(_PRACTICE_SPEEDS[k] - _practice_speed) < best:
+			best = absf(_PRACTICE_SPEEDS[k] - _practice_speed)
+			i = k
+	i = clampi(i + dir, 0, _PRACTICE_SPEEDS.size() - 1)
+	if absf(_PRACTICE_SPEEDS[i] - _practice_speed) < 0.001:
+		return
+	_practice_restore_speed()
+	_practice_speed = _PRACTICE_SPEEDS[i]
+	Run.practice["speed"] = _practice_speed
+	Run.practice.erase("ramped")
+	music.pitch_scale = 1.0
+	_practice_apply_speed()
+	_practice_hud()
+	_practice_toast("SPEED  %d%%" % roundi(_practice_speed * 100.0))
+
+
+# ── Free-play modifiers ──────────────────────────────────────────────────────
+
+## The ones that act once the level is built: speed, failing, helpers.
+func _apply_mods() -> void:
+	if _mods.is_empty():
+		return
+	var spd: float = float(_mod("speed"))
+	if absf(spd - 1.0) > 0.001:
+		_mod_speed = true
+		_practice_speed = spd   # the practice slow-down machinery, reused
+	if _mod_nofail or _mod_miss_limit > 0:
+		dev_no_death = true      # no health death; misses decide instead
+	if _mod_miss_limit > 0 and _hud != null:
+		var hp: Variant = _hud.get("_hp_group")
+		if hp is CanvasItem:
+			(hp as CanvasItem).visible = false   # misses are the health now
+	match String(_mod("helpers")):
+		"shields":
+			if _shield != null:
+				_shield.held = ComboShield.MAX_HELD
+				_shield.call("_refresh_hud")
+		"purist":
+			if _fever != null:
+				_fever.queue_free()
+				_fever = null
+			if _shield != null:
+				_shield.queue_free()
+				_shield = null
+	_mods_hud()
+
+
+## The bottom-right tag (the practice one) says what is on and what it is worth.
+func _mods_hud() -> void:
+	if _mods.is_empty() or _hud == null or not _hud.has_method("set_practice_tag"):
+		return
+	var line: String = "MODS  ×%.2f  ·  %s" % [Modifiers.multiplier(_mods), " · ".join(Modifiers.summary(_mods))]
+	if _mod_miss_limit > 0:
+		line += "\nMISSES  %d / %d" % [_gates_missed, _mod_miss_limit]
+	_hud.set_practice_tag(line)
+
+
+# ── Practice settings in the pause menu ─────────────────────────────────────
+# The same settings song select offers, for a controller (or anyone not using
+# the live keys): speed, lives, loop, and the checkpoints.
+enum PP { SPEED, LIVES, LOOP, PLACE, BACK, CLEAR }
+const _PP_LIVES: PackedStringArray = ["inf", "normal", "onemiss"]
+const _PP_LIVES_NAMES: PackedStringArray = ["UNLIMITED", "NORMAL", "ONE MISS"]
+
+
+func _practice_pause_labels() -> Array[String]:
+	var cps: Array = Run.practice_checkpoints.get(Run.current_song_key, []) as Array
+	var li: int = maxi(0, _PP_LIVES.find(_practice_lives))
+	return [
+		"◀  SPEED  %d%%  ▶" % roundi(_practice_speed * 100.0),
+		"◀  LIVES  %s  ▶" % _PP_LIVES_NAMES[li],
+		"◀  LOOP  %s  ▶" % ("ON" if _practice_loop else "OFF"),
+		"⚑  PLACE CHECKPOINT HERE",
+		"⟲  BACK TO CHECKPOINT",
+		"✕  CLEAR CHECKPOINTS  (%d)" % cps.size(),
+	] as Array[String]
+
+
+func _practice_pause_relabel() -> void:
+	var labels: Array[String] = _practice_pause_labels()
+	for k in labels.size():
+		_menus.set_pause_label(LevelMenus.PAUSE_OPTIONS.size() + k, labels[k])
+	_practice_hud()
+
+
+## Left / right on a setting.
+func _practice_pause_adjust(index: int, dir: int) -> void:
+	if not _practice_on:
+		return
+	match index - LevelMenus.PAUSE_OPTIONS.size():
+		PP.SPEED:
+			_practice_step_speed(dir)
+			Engine.time_scale = 1.0   # still paused: the menus run at full speed
+		PP.LIVES:
+			var li: int = posmod(maxi(0, _PP_LIVES.find(_practice_lives)) + dir, _PP_LIVES.size())
+			_practice_lives = _PP_LIVES[li]
+			Run.practice["lives"] = _practice_lives
+			dev_no_death = _practice_lives != "normal"
+		PP.LOOP:
+			_practice_loop = not _practice_loop
+			Run.practice["loop"] = _practice_loop
+		_:
+			return
+	_practice_pause_relabel()
+
+
+## Confirm on a practice entry. Settings step forward; the checkpoint entries
+## act straight away.
+func _practice_pause_pick(k: int) -> void:
+	match k:
+		PP.SPEED, PP.LIVES, PP.LOOP:
+			_practice_pause_adjust(LevelMenus.PAUSE_OPTIONS.size() + k, 1)
+		PP.PLACE:
+			_practice_place_cp()
+			_practice_pause_relabel()
+		PP.BACK:
+			var at: float = _practice_cp_before(_song_time() + 0.6)
+			_resume_game()
+			_practice_reload(at)
+		PP.CLEAR:
+			Run.practice_checkpoints.erase(Run.current_song_key)
+			_practice_build_flags()
+			_practice_pause_relabel()
+
+
+func _practice_toast(text: String) -> void:
+	if _paused:
+		return
+	if _hud != null and _hud.has_method("show_callout"):
+		_hud.show_callout(text, UiStyle.GOLD, 0.45, 0.1)
+
+
+## Demo: DemoPilot plays the part, perfectly, so it can be watched first.
+## It ships with the game (the dev autoplay builds on it), so this works in an
+## exported build too.
+func _practice_add_demo() -> void:
+	for c in get_children():
+		if c is DemoPilot:
+			return   # the dev autoplay is already driving
+	var pilot := DemoPilot.new()
+	pilot.section = self
+	add_child(pilot)
+
+
+## A gold flag beside the track at each checkpoint, so they can be seen coming.
+func _practice_build_flags() -> void:
+	for f: Node3D in _practice_flags:
+		if is_instance_valid(f):
+			f.queue_free()
+	_practice_flags.clear()
+	var half_w: float = _track_full_width() * 0.5
+	var mat: ShaderMaterial = NeonMat.tube(UiStyle.GOLD, 5.0)
+	for cp: float in (Run.practice_checkpoints.get(Run.current_song_key, []) as Array):
+		var pd: float = cp * player.forward_speed
+		var root := Node3D.new()
+		world_fx_root.add_child(root)
+		root.global_position = _path_world_pos(pd, half_w + 0.6, 0.0)
+		root.rotation_degrees.y = _path_y_rot_at(pd)
+		for part: Array in [[Vector3(0.08, 3.4, 0.08), Vector3(0, 1.7, 0)],
+				[Vector3(0.9, 0.5, 0.05), Vector3(-0.45, 3.1, 0)]]:
+			var mi := MeshInstance3D.new()
+			var bm := BoxMesh.new()
+			bm.size = part[0]
+			mi.mesh = bm
+			var m2: ShaderMaterial = mat.duplicate()
+			m2.set_shader_parameter("box_size", part[0])
+			mi.material_override = m2
+			mi.position = part[1]
+			mi.set_meta("no_cycle", true)
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			root.add_child(mi)
+		_practice_flags.append(root)
+	# The start announcement after a speed-up loop.
+	if bool(Run.practice.get("ramped", false)) and _hud != null:
+		Run.practice.erase("ramped")
+		_practice_toast("CLEAN LOOP  ·  SPEED  %d%%" % roundi(_practice_speed * 100.0))
 
 
 ## Anything between the camera and Meeko is a gate he has already passed. Left
@@ -8118,17 +8509,23 @@ func _pause_game() -> void:
 	music.stream_paused = true
 	player.set_physics_process(false)
 	player.set_process(false)
-	_menus.open_pause(_overlay_root())
+	var extra: Array[String] = []
+	if _practice_on:
+		extra = _practice_pause_labels()
+	_menus.open_pause(_overlay_root(), extra)
 
 
 func _pause_confirm(option: int) -> void:
+	if _practice_on and option >= LevelMenus.PAUSE_OPTIONS.size():
+		_practice_pause_pick(option - LevelMenus.PAUSE_OPTIONS.size())
+		return
 	match option:
 		0:  # Resume
 			_resume_game()
 		1:  # Restart — costs one life, reloads the game scene
 			_resume_game()   # unpause first so scene change is clean
 			if _practice_on:
-				get_tree().reload_current_scene()   # practice: same part, no life spent
+				_practice_reload(-1.0)   # practice: the part's own start, no life spent
 				return
 			Run.song_lives -= 1
 			var exhausted: bool = (Run.song_lives <= 0)
@@ -8176,7 +8573,7 @@ func _resume_game() -> void:
 	get_tree().paused   = false                       # unfreeze everything
 	_paused = false
 	music.stream_paused = false
-	if _practice_on and _level_started:
+	if (_practice_on or _mod_speed) and _level_started:
 		Engine.time_scale = _practice_speed
 	# Only hand physics back if the level is actually running. Pausing during the
 	# countdown and resuming used to switch physics on regardless, so the runner
@@ -8326,6 +8723,11 @@ func _apply_timing_grade(idx: int) -> void:
 	if g < 0:
 		return
 	grade_counts[g] += 1
+	if _mod_precision and g == GRADE_GOOD:
+		_combo = 0
+		if _hud != null:
+			_hud.combo_flash(Color(1.0, 0.6, 0.2, 1.0), 0.05, 0.2)
+		_update_hud_score()
 	if _fever != null:
 		_fever.on_grade(g)
 	_perfect_streak = _perfect_streak + 1 if g == GRADE_PERFECT else 0
@@ -9382,6 +9784,10 @@ func _finalise_score() -> Dictionary:
 	var is_perfect: bool = (_gates_hit > 0 and _gates_missed == 0)
 	if is_perfect:
 		_score = int(float(_score) * 1.5)
+	# Free-play modifiers: the whole score, by their combined multiplier.
+	var mod_mult: float = Modifiers.multiplier(_mods) if not _mods.is_empty() else 1.0
+	if not is_equal_approx(mod_mult, 1.0):
+		_score = int(round(float(_score) * mod_mult))
 
 	# Save high score and find out if it is a new record
 	# DEVTOOLS — dev-assisted runs only reach the save when the console says so.
@@ -9412,6 +9818,8 @@ func _finalise_score() -> Dictionary:
 		"sections": _section_results(),
 		"timing": grade_counts,
 		"practice": _practice_on,
+		"mods_mult": mod_mult,
+		"mods": " · ".join(Modifiers.summary(_mods)) if not _mods.is_empty() else "",
 		"score": _score,
 		"best": int(hs.get("score", 0)),
 		"is_perfect": is_perfect,
@@ -9429,7 +9837,8 @@ func _finalise_score() -> Dictionary:
 func _on_music_finished() -> void:
 	if _song_finish_pending:
 		return
-
+	if _mod_speed:
+		_practice_restore_speed()
 	_song_finish_pending = true
 
 	# Stop forward movement so the player doesn't run off the end of the

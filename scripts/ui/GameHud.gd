@@ -1045,8 +1045,10 @@ func set_practice_tag(text: String) -> void:
 		_practice_tag.self_modulate = UiStyle.CYAN
 		_anchor_tl(_practice_tag)
 		_root.add_child(_practice_tag)
-	var w: float = 520.0 * _s
-	_set_rect(_practice_tag, _vp.x - w - 22.0 * _s, _vp.y - 40.0 * _s, w, 24.0 * _s)
+	var w: float = 620.0 * _s
+	var lines: int = text.count("\n") + 1
+	var h: float = 20.0 * _s * float(lines)
+	_set_rect(_practice_tag, _vp.x - w - 22.0 * _s, _vp.y - 18.0 * _s - h, w, h)
 	_practice_tag.text = text
 	_practice_tag.visible = text != ""
 

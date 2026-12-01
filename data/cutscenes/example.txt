@@ -1,0 +1,29 @@
+# An example to show what each piece looks like. It never plays in the game by
+# itself (only before_/after_ files do). Replace with your own scenes.
+
+PLACE: rift
+
+[fade in 1.5]
+[camera wide]
+[wait 1]
+[rift opens at back]
+[shake]
+[meeko appears at center]
+[camera close meeko slow]
+MEEKO (thinks): ...What is this place?
+MEEKO: Hello?
+[meeko looks at left]
+[wait 0.6]
+[meeko looks at right]
+[anne enters from right]
+[camera two meeko anne]
+ANNE: Oh! You're... real?
+MEEKO (shouts): WHO ARE YOU?!
+[meeko does jump]
+[camera low meeko]
+ANNE (whispers): It's okay. I'm a friend.
+[camera orbit meeko]
+[wait 2]
+[flash]
+[meeko disappears]
+[wait 1]

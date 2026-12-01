@@ -1,0 +1,27 @@
+# An example of the crack: a tear in the rift with the normal world behind it,
+# grey and still. Like example.txt it never plays by itself.
+
+PLACE: rift
+OUTSIDE: level_1
+
+[camera wide]
+[meeko is at front]
+[wait 0.8]
+[crack opens at back]
+[meeko looks at crack]
+[camera over meeko crack slow]
+MEEKO (thinks): ...What's out there?
+[meeko walks to center]
+[camera close meeko]
+MEEKO (whispers): It's so... quiet.
+[anne walks outside right to left] &
+[camera over meeko crack]
+[wait 2.5]
+MEEKO (thinks): Someone's there!
+[meeko does hop]
+[meeko walks to back]
+[flash]
+[cut to city level_1]
+[meeko appears at back]
+[camera medium meeko slow]
+MEEKO: I'm... out.

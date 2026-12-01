@@ -37,6 +37,8 @@ const MAIN_SCENE: String = "res://scenes/Main.tscn"
 ## level and a Freeplay run of the same chart are the same level — the only
 ## difference is the story context Run carries in with it.
 const LEVEL_SCENE: String = "res://scenes/GameScene.tscn"
+const CUTSCENE_SCENE: String = "res://scenes/story/Cutscene.tscn"
+const MAP_SCENE: String = "res://scenes/story/StoryMap.tscn"
 ## The section the level actually builds. GameScene is a two-node shell that
 ## loads this; warming the shell alone would warm nothing worth having.
 const RUNNER_SCENE: String = "res://scenes/beat3d/Section_BeatRunner3D.tscn"
@@ -157,6 +159,14 @@ func _ready() -> void:
 	# Story Mode has no results screen inside the level, so the run's numbers
 	# come back with it and are reported here. Read before end_story_context().
 	var result: Dictionary = Run.story_result.duplicate()
+	# A cleared level with a story beat after it: the cutscene first, the first
+	# time only, then this map again — the story context is left in place for
+	# that second visit, which plays the reveal as usual.
+	if just_cleared != "" and Cutscene.exists("after_" + just_cleared) 			and not Save.has_seen_cutscene("after_" + just_cleared):
+		Run.cutscene_id = "after_" + just_cleared
+		Run.cutscene_then = MAP_SCENE
+		get_tree().change_scene_to_file.call_deferred(CUTSCENE_SCENE)
+		return
 	var start_node: String = Save.get_story_position()
 	Run.end_story_context()
 	if not _data.has_node_id(start_node):
@@ -1395,7 +1405,14 @@ func _enter_level(id: String) -> void:
 	if not is_inside_tree():
 		return
 
-	var err: int = get_tree().change_scene_to_file(LEVEL_SCENE)
+	# A story beat before this level, the first time only: the cutscene plays,
+	# then hands over to the level itself.
+	var next_scene: String = LEVEL_SCENE
+	if Cutscene.exists("before_" + id) and not Save.has_seen_cutscene("before_" + id):
+		Run.cutscene_id = "before_" + id
+		Run.cutscene_then = LEVEL_SCENE
+		next_scene = CUTSCENE_SCENE
+	var err: int = get_tree().change_scene_to_file(next_scene)
 	if err != OK:
 		# Put the map back rather than leaving it mid-beat: the entry state locks
 		# input and Meeko is scaled down to nothing, so a failed load would
@@ -1498,13 +1515,44 @@ func _unhandled_input(event: InputEvent) -> void:
 			_dismiss_result()
 		return
 	var key := event as InputEventKey
-	if key != null and key.pressed and not key.echo:
+	# The Ctrl+Alt dev keys below only work in the editor, never in a build.
+	if key != null and key.pressed and not key.echo and OS.has_feature("editor"):
 		# Dev: wipe story progress and rebuild the map from scratch. Mirrors the
 		# Ctrl+Alt+H high-score wipe on the song list.
 		if key.physical_keycode == KEY_R and key.ctrl_pressed and key.alt_pressed:
 			get_viewport().set_input_as_handled()
 			Save.clear_story_progress()
 			get_tree().reload_current_scene()
+			return
+		# Dev: watch the selected rift's cutscene (before_, else after_, else
+		# example), then come back here. For writing them — seen or not.
+		if key.physical_keycode == KEY_C and key.ctrl_pressed and key.alt_pressed:
+			get_viewport().set_input_as_handled()
+			var cid: String = "example"
+			if Cutscene.exists("before_" + _selected):
+				cid = "before_" + _selected
+			elif Cutscene.exists("after_" + _selected):
+				cid = "after_" + _selected
+			_save_time_of_day()
+			Run.cutscene_id = cid
+			Run.cutscene_then = MAP_SCENE
+			Run.cutscene_queue = []
+			Run.cutscene_rewatch = true
+			get_tree().change_scene_to_file(CUTSCENE_SCENE)
+			return
+		# Dev: watch every story cutscene back to back, in story order, then
+		# come back here. Seen or not, and nothing gets marked as seen.
+		if key.physical_keycode == KEY_A and key.ctrl_pressed and key.alt_pressed:
+			get_viewport().set_input_as_handled()
+			var all: Array[String] = Cutscene.story_order()
+			if all.is_empty():
+				return
+			_save_time_of_day()
+			Run.cutscene_id = all.pop_front()
+			Run.cutscene_queue = all
+			Run.cutscene_then = MAP_SCENE
+			Run.cutscene_rewatch = true
+			get_tree().change_scene_to_file(CUTSCENE_SCENE)
 			return
 		# Dev: reveal every rift, ignoring progress. Toggles, and writes nothing.
 		if key.physical_keycode == KEY_U and key.ctrl_pressed and key.alt_pressed:

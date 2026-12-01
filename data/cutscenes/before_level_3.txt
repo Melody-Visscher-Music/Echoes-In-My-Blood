@@ -1,0 +1,49 @@
+# Before song 3, "Here I Come".
+# He keeps coming back to the same crack. This time something on the other
+# side moves (Anne, though he doesn't know that yet). The song is him working
+# up the nerve; after_level_3 is him coming through.
+
+TITLE: Something Moves
+PLACE: rift
+OUTSIDE: level_3
+
+[crack is at back]
+[camera wide]
+[meeko feels curious]
+[meeko enters from right to center]
+[meeko looks at crack]
+MEEKO (thinks): Still here.
+[meeko walks to crack]
+[meeko does peek]
+[camera over meeko crack]
+[meeko feels sad]
+MEEKO (thinks): Still grey. Still quiet. Still nothing.
+[meeko does think]
+MEEKO (thinks): So why do I keep coming back?
+[wait 1]
+[anne walks outside far_right to center] &
+[camera close crack]
+[wait 2.6]
+[meeko feels curious]
+[meeko does gasp]
+MEEKO (whispers): ...!
+[anne looks outside at left]
+[wait 0.6]
+[anne looks outside at crack]
+[camera medium meeko]
+[meeko feels scared]
+[meeko does cower]
+MEEKO (thinks): It moved. Out there, something MOVED.
+[camera close crack]
+[wait 0.4]
+[anne walks outside to far_left]
+[wait 0.4]
+[meeko feels curious]
+[meeko does reach]
+[camera close meeko slow]
+MEEKO (whispers): Wait... come back...
+[meeko trembles]
+[meeko feels excited]
+[meeko does excited]
+MEEKO (thinks): Okay. Okay okay okay.
+[fade out 1.2]

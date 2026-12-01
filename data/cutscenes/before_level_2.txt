@@ -1,0 +1,57 @@
+# Before song 2, "Rift Boy".
+# The rift is home now and moving is easy. Then a crack of colour opens, with
+# the still, normal world behind it. He presses up to it, wants to go, and
+# can't. "Maybe not today" is the song's bridge, so the song picks up here.
+# The crack looks out on the street of rift 3: the same street he comes out
+# onto after song 3.
+
+TITLE: The First Crack
+PLACE: rift
+OUTSIDE: level_3
+
+[camera wide]
+[meeko feels excited]
+[meeko enters from left running to center]
+[meeko does jump]
+[meeko does laugh]
+MEEKO (shouts): Ha! Again!
+[meeko does roll]
+[wait 0.5]
+[shake 0.6]
+[crack opens at back]
+[meeko does flinch]
+[meeko looks at crack]
+[meeko feels curious]
+[camera close meeko]
+MEEKO (thinks): ...Huh?
+[camera over meeko crack slow]
+[wait 0.6]
+[meeko sneaks to crack]
+[meeko does reach]
+[camera over meeko crack]
+MEEKO (whispers): What's... that?
+[wait 1.2]
+[meeko does peek]
+MEEKO (thinks): Nothing's moving out there. Nothing's singing back.
+MEEKO (thinks): It's like somebody forgot to press play.
+[camera close crack]
+[wait 1.8]
+[camera over meeko crack]
+[meeko does reach]
+MEEKO (thinks): I could just... step through.
+[meeko feels scared]
+[meeko trembles]
+[wait 0.4]
+[meeko backs away to center]
+[camera medium meeko]
+[meeko looks at camera]
+[meeko feels shy]
+[meeko does sad]
+MEEKO (whispers): ...Maybe not today.
+[meeko looks at crack]
+[wait 1]
+[meeko feels happy]
+[meeko runs to offscreen_right]
+[camera wide slow]
+[wait 1.2]
+[fade out 1.2]

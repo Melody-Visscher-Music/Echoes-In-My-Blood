@@ -57,6 +57,9 @@ func _ready() -> void:
 # ── Hotkey ───────────────────────────────────────────────────────────────────
 
 func _input(event: InputEvent) -> void:
+	# Editor only: an exported build has no console to open.
+	if not OS.has_feature("editor"):
+		return
 	var k := event as InputEventKey
 	if k == null or not k.pressed or k.is_echo():
 		return

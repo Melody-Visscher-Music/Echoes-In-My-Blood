@@ -16,6 +16,8 @@ class_name LevelMenus
 
 ## The chosen entry, by index into the menu that was up.
 signal pause_chosen(index: int)
+## Left / right on an extra entry (practice settings): index, -1 or +1.
+signal pause_adjust(index: int, dir: int)
 signal death_chosen(index: int)
 signal results_chosen(index: int)
 
@@ -26,6 +28,19 @@ const PAUSE_OPTIONS: Array[String] = [
 var _pause_root: Control = null
 var _pause_buttons: Array[PlateButton] = []
 var _pause_option: int = 0
+## Entries the level adds after the standard ones (practice settings), and how
+## many there are in total while the card is up.
+var _pause_extra: Array[String] = []
+
+
+func _pause_count() -> int:
+	return PAUSE_OPTIONS.size() + _pause_extra.size()
+
+
+## Changes an entry's text while the card is up (a practice setting's value).
+func set_pause_label(index: int, text: String) -> void:
+	if index >= 0 and index < _pause_buttons.size() and _pause_buttons[index] != null:
+		_pause_buttons[index].text = text
 
 var _death_root: Control = null
 var _death_buttons: Array[PlateButton] = []
@@ -94,11 +109,15 @@ func handle_pause_key(event: InputEvent) -> bool:
 		# other screen. (Esc never reaches here — the level claims it.)
 		pause_chosen.emit(0)
 	elif event.is_action("ui_up"):
-		_pause_option = posmod(_pause_option - 1, PAUSE_OPTIONS.size())
+		_pause_option = posmod(_pause_option - 1, _pause_count())
 		_light_pause()
 	elif event.is_action("ui_down"):
-		_pause_option = posmod(_pause_option + 1, PAUSE_OPTIONS.size())
+		_pause_option = posmod(_pause_option + 1, _pause_count())
 		_light_pause()
+	elif event.is_action("ui_left") and _pause_option >= PAUSE_OPTIONS.size():
+		pause_adjust.emit(_pause_option, -1)
+	elif event.is_action("ui_right") and _pause_option >= PAUSE_OPTIONS.size():
+		pause_adjust.emit(_pause_option, 1)
 	elif event.is_action("ui_accept"):
 		pause_chosen.emit(_pause_option)
 	else:
@@ -128,7 +147,8 @@ func _vp() -> Vector2:
 
 ## Puts the pause card up on `host` — the level's own overlay layer, so it sits
 ## above every readout.
-func open_pause(host: Control) -> void:
+func open_pause(host: Control, extra: Array[String] = []) -> void:
+	_pause_extra = extra
 	var hud_root: Control = host
 	# Built on the HUD's own CanvasLayer, so it sits above every readout.
 	if hud_root == null:
@@ -175,7 +195,22 @@ func open_pause(host: Control) -> void:
 	gap.custom_minimum_size = Vector2(0, 8 * s)
 	vbox.add_child(gap)
 
-	for i in PAUSE_OPTIONS.size():
+	var compact: bool = not _pause_extra.is_empty()
+	for i in _pause_count():
+		if i == PAUSE_OPTIONS.size():
+			var prac: Label = UiStyle.label("PRACTICE", UiStyle.caption(5.0), int(13 * s), Color.WHITE)
+			prac.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			prac.self_modulate = UiStyle.CYAN
+			vbox.add_child(prac)
+		if i >= PAUSE_OPTIONS.size():
+			var xb := PlateButton.create(_pause_extra[i - PAUSE_OPTIONS.size()], Callable(),
+				int(15 * s), UiStyle.CYAN)
+			xb.name = "PauseOpt%d" % i
+			xb.focus_mode = Control.FOCUS_NONE
+			xb.custom_minimum_size = Vector2(0, 38 * s)
+			vbox.add_child(xb)
+			_pause_buttons.append(xb)
+			continue
 		# RESTART costs a life, so it wears the warning accent rather than the
 		# signature one - the cost should be visible before it is confirmed.
 		var accent: Color = Color(1.00, 0.52, 0.16) if i == 1 else UiStyle.PINK
@@ -189,7 +224,7 @@ func open_pause(host: Control) -> void:
 		# Selection is driven by _pause_option, not by Godot focus - otherwise
 		# ui_up/ui_down would move both and the highlight would skip entries.
 		btn.focus_mode = Control.FOCUS_NONE
-		btn.custom_minimum_size = Vector2(0, 52 * s)
+		btn.custom_minimum_size = Vector2(0, (40 if compact else 52) * s)
 		vbox.add_child(btn)
 		_pause_buttons.append(btn)
 
@@ -208,7 +243,8 @@ func open_pause(host: Control) -> void:
 	vbox.add_child(hint_gap)
 
 	var hint: Label = UiStyle.label(
-		"ESC / START / B  ·  ↑↓ NAVIGATE  ·  CLICK OR ENTER / A CONFIRM",
+		"ESC / START / B  ·  ↑↓ NAVIGATE  ·  CLICK OR ENTER / A CONFIRM" if _pause_extra.is_empty()
+			else "ESC / START / B  ·  ↑↓ NAVIGATE  ·  ←→ CHANGE A SETTING  ·  ENTER / A CONFIRM",
 		UiStyle.caption(2.0), int(11 * s), Color.WHITE)
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	hint.self_modulate = Color(0.62, 0.55, 0.78, 0.75)
@@ -253,8 +289,10 @@ func stick_poll(delta: float) -> void:
 			_light_results()
 	elif _pause_root != null:
 		if v != 0:
-			_pause_option = posmod(_pause_option + v, PAUSE_OPTIONS.size())
+			_pause_option = posmod(_pause_option + v, _pause_count())
 			_light_pause()
+		if h != 0 and _pause_option >= PAUSE_OPTIONS.size():
+			pause_adjust.emit(_pause_option, h)
 	elif _death_open:
 		if v != 0 and not _death_buttons.is_empty():
 			_death_sel = posmod(_death_sel + v, _death_buttons.size())
@@ -499,6 +537,17 @@ func open_results(host: Control, ctx: Dictionary) -> void:
 		var gtw := grade_lbl.create_tween().set_loops()
 		gtw.tween_property(grade_lbl, "modulate", Color(1.45, 1.35, 0.65), 0.60)
 		gtw.tween_property(grade_lbl, "modulate", Color(1.0, 1.0, 1.0), 0.60)
+
+	# Free-play modifiers and what they did to the score.
+	var mods_txt: String = String(result.get("mods", ""))
+	if mods_txt != "":
+		var mm: float = float(result.get("mods_mult", 1.0))
+		var md_lbl: Label = UiStyle.label("MODIFIERS  ×%.2f  ·  %s" % [mm, mods_txt],
+			UiStyle.caption(3.0), int(12 * s), Color.WHITE)
+		md_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		md_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		md_lbl.self_modulate = Color(0.55, 1.0, 0.6) if mm < 1.0 else (Color(1.0, 0.75, 0.35) if mm > 1.0 else Color.WHITE)
+		vbox.add_child(md_lbl)
 
 	# Record line
 	var practice: bool = bool(result.get("practice", false))

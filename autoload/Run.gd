@@ -35,6 +35,25 @@ var song_lives: int = 3        # lives remaining for the current song attempt (p
 ## Empty = a normal run. Set by song select, cleared whenever a level is left
 ## for anything but a restart of the same part.
 var practice: Dictionary = {}
+## Practice checkpoints the player placed, per song key (Array of song times),
+## kept for the whole session so they are still there when practice is left and
+## opened again. Never saved to disk.
+var practice_checkpoints: Dictionary = {}
+## Free-play modifiers: the selection in song select (row id → option index,
+## see Modifiers.gd), kept for the session, and the copy the level actually
+## reads, set only when a free-play run starts and cleared for practice.
+var modifiers: Dictionary = {}
+var modifiers_live: Dictionary = {}
+## The cutscene to play (data/cutscenes/<id>.txt) and the scene to go to after
+## it. Set by the story map just before it changes to the cutscene scene.
+var cutscene_id: String = ""
+var cutscene_then: String = ""
+## Cutscenes still to play after this one (the story map's watch-all key);
+## cutscene_then is where to go once the queue is empty.
+var cutscene_queue: Array[String] = []
+## Watching again (the map's preview keys): don't mark anything as seen, so
+## the story still plays them at their moments.
+var cutscene_rewatch: bool = false
 
 # ── Story Mode context ───────────────────────────────────────────────────────
 ## The story-map node whose level is currently loaded, or "" when the level was
