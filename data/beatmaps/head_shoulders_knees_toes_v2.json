@@ -1,6 +1,6 @@
 {
 	"analysis_path": "user://analysis/head_shoulders_knees_toes_v2.analysis.v2.json",
-	"bpm": 108,
+	"bpm": 215,
 	"capture_data": {
 		"lane_config": {
 			"beats": [
@@ -16568,6 +16568,19 @@
 			"role": "generic",
 			"src": "capture",
 			"t": 137.912919710938,
+			"type": "hold"
+		},
+		{
+			"auto_kind": "beats",
+			"capture_pass": "beats",
+			"category": "generic",
+			"dur": 0.564083664062508,
+			"id": 1297,
+			"judgement": "hold",
+			"lane": 0,
+			"role": "generic",
+			"src": "capture",
+			"t": 115.178514696024,
 			"type": "hold"
 		}
 	],

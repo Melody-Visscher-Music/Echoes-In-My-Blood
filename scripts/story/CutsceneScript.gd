@@ -140,6 +140,28 @@ func _direction(d: String, n: int) -> Dictionary:
 		"crack":
 			# crack opens at <mark> / crack closes
 			var cw: String = w[1] if w.size() > 1 else "opens"
+			# crack moves back / closer / left / right [metres] [slow|fast]
+			# crack moves to <mark>   (also: drifts, floats, slides, backs away...)
+			if cw in ["moves", "move", "drifts", "drift", "floats", "float", "slides",
+					"slide", "glides", "glide", "pulls", "backs", "retreats", "goes", "walks"]:
+				var cst: Dictionary = {"kind": "crack", "what": "moves", "move": "back", "line": n}
+				if cw == "retreats":
+					cst["move"] = "back"
+				for k in range(2, w.size()):
+					var t: String = w[k]
+					if t == "to" and k + 1 < w.size():
+						cst["move"] = "to"
+						cst["to"] = w[k + 1]
+						break
+					elif t in ["back", "away", "closer", "forward", "near", "left", "right"]:
+						cst["move"] = t
+					elif t.is_valid_float():
+						cst["dist"] = float(t)
+					elif t == "slow":
+						cst["dur"] = 4.0
+					elif t == "fast":
+						cst["dur"] = 0.6
+				return cst
 			var cat: String = w[w.size() - 1] if w.size() > 3 and w[2] == "at" else "back"
 			return {"kind": "crack", "what": cw, "at": cat, "line": n}
 		"cut", "go":

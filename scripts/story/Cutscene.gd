@@ -76,6 +76,8 @@ var _stage: Node3D = null
 # The crack: a tear in the rift that shows the still world, and that world.
 var _crack: Node3D = null
 var _crack_mark: String = "back"
+## Where the crack stands on the stage (it can drift: [crack moves back]).
+var _crack_pos: Vector3 = Vector3(0, 0, -4)
 var _outside_vp: SubViewport = null
 var _outside_stage: Node3D = null
 var _outside_cam: Camera3D = null
@@ -196,6 +198,8 @@ func _do(st: Dictionary) -> void:
 			var cwhat: String = String(st["what"])
 			if cwhat.begins_with("close"):
 				_close_crack(false)
+			elif st.has("move"):
+				await _move_crack(st)
 			else:
 				await _open_crack(String(st["at"]), cwhat in ["is", "stays", "already"])
 		"cut":
@@ -417,7 +421,7 @@ func _aim_head(act: Object, tgt: String) -> void:
 		var tr: Node3D = ta["root"]
 		p = tr.global_position + Vector3(0, float(ta.get("height", 1.7)) * 0.92, 0)
 	elif tgt == "crack":
-		p = _stage.to_global(MARKS.get(_crack_mark, Vector3(0, 0, -4)) + Vector3(0, 1.6, 0))
+		p = _stage.to_global(_crack_pos + Vector3(0, 1.6, 0))
 	elif _is_place(tgt):
 		p = _stage.to_global(_mark(tgt) + Vector3(0, 1.3, 0))
 	else:
@@ -484,6 +488,10 @@ func _act(st: Dictionary) -> void:
 				var tw: Tween = create_tween()
 				tw.tween_property(body, "scale", Vector3.ONE, 0.6).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 				await tw.finished
+		"forms", "form", "materializes", "materialises":
+			# [meeko forms at center curled]: made out of light, feet first,
+			# up to the top of his head (see LightForm.gd).
+			await _form(a, args)
 		"disappears", "vanishes":
 			_sparkle(root.global_position + Vector3(0, 1.0, 0), _voice(who))
 			var body2: Node3D = root.get_child(0) as Node3D
@@ -493,10 +501,15 @@ func _act(st: Dictionary) -> void:
 			root.visible = false
 			body2.scale = Vector3.ONE
 		"walks", "walk", "runs", "run", "goes":
-			var fast: bool = verb.begins_with("run")
+			var fast: bool = verb.begins_with("run") or args.has("fast")
+			var rel: Variant = _relative_target(root, args)
+			# "walks back 5": five metres further away from where they are now.
+			if rel != null:
+				root.visible = true
+				await _move(a, rel as Vector3, fast)
 			# "walks right to left": from one mark to another, showing them if
 			# they were hidden (someone passing by).
-			if args.size() > 1 and _is_place(args[0]) and _is_place(args[1]):
+			elif args.size() > 1 and _is_place(args[0]) and _is_place(args[1]):
 				root.position = _mark(args[0])
 				root.visible = true
 				await _move(a, _mark(args[1]), fast)
@@ -599,6 +612,141 @@ func _act(st: Dictionary) -> void:
 			_notes.text += ("\n" if _notes.text != "" else "") + "Line %d: '%s' doesn't know '%s'" % [int(st["line"]), who, verb]
 
 
+## The colour of the light Meeko is made of.
+const FORM_COL := Color(1.0, 0.62, 1.0)
+
+
+## Made out of light: a glowing silhouette flickers into being, then a bright
+## line climbs from his feet to the top of his head and turns the light into
+## him as it goes. A pose name in the line ("curled", "curl") is held while it
+## happens, so he forms already in it.
+func _form(a: Dictionary, args: PackedStringArray) -> void:
+	var root: Node3D = a["root"]
+	var at_name: String = "center"
+	for x: String in args:
+		if _is_place(x):
+			at_name = x
+			break
+	root.position = _mark(at_name)
+	_face_camera(root)
+	for x2: String in args:
+		var pose: String = "curl" if x2 == "curled" else x2
+		if MEEKO_CLIPS.has(pose) and pose != "idle":
+			var ap: AnimationPlayer = a.get("anim", null)
+			_play(a, pose)
+			if ap != null:
+				ap.advance(1.0)
+			break
+	var lf: LightForm = a.get("lightform", null)
+	if lf == null:
+		lf = LightForm.new(root, FORM_COL)
+		a["lightform"] = lf
+	lf.set_state(-1.0e6, 0.0)
+	root.visible = true
+	# Let the pose land before measuring him.
+	await get_tree().process_frame
+	var span: Vector2 = LightForm.bone_span(root)
+	var k: float = MEEKO_HEIGHT / 1.6 if a.has("acting") else 1.0
+	var lo: float = span.x - 0.12 * k
+	var hi: float = span.y + 0.42 * k
+	var mid: Vector3 = Vector3(root.global_position.x, (lo + hi) * 0.5, root.global_position.z)
+	_sfx.play("form_rise", -4.0)
+
+	# A glow to light him from inside while he's still light.
+	var glow := OmniLight3D.new()
+	glow.light_color = FORM_COL
+	glow.light_energy = 0.0
+	glow.omni_range = 4.5
+	add_child(glow)
+	glow.global_position = mid
+
+	# 1: the light silhouette flickers in.
+	var t: float = 0.0
+	var dur1: float = 1.0
+	while t < dur1 and is_inside_tree() and not _skipping:
+		var dt: float = get_process_delta_time()
+		t += dt
+		var u: float = clampf(t / dur1, 0.0, 1.0)
+		lf.set_state(lo, u * u, dt)
+		glow.light_energy = 1.2 * u
+		await get_tree().process_frame
+	t = 0.0
+	while t < 0.35 and is_inside_tree() and not _skipping:
+		var dt2: float = get_process_delta_time()
+		t += dt2
+		lf.set_state(lo, 1.0, dt2)
+		await get_tree().process_frame
+
+	# 2: the line climbs, a ring of light and sparks riding it.
+	var ring := MeshInstance3D.new()
+	var tm := TorusMesh.new()
+	tm.inner_radius = 0.34 * k
+	tm.outer_radius = 0.37 * k
+	tm.rings = 48
+	ring.mesh = tm
+	ring.material_override = NeonMat.orb(Color(1.0, 0.9, 1.0), 7.0)
+	add_child(ring)
+	var sparks := CPUParticles3D.new()
+	var sp := SphereMesh.new()
+	sp.radius = 0.012
+	sp.height = 0.024
+	sp.material = NeonMat.orb(Color(1.0, 0.85, 1.0), 9.0)
+	sparks.mesh = sp
+	sparks.amount = 90
+	sparks.lifetime = 0.7
+	sparks.emission_shape = CPUParticles3D.EMISSION_SHAPE_RING
+	sparks.emission_ring_axis = Vector3.UP
+	sparks.emission_ring_radius = 0.36 * k
+	sparks.emission_ring_inner_radius = 0.2 * k
+	sparks.emission_ring_height = 0.01
+	sparks.direction = Vector3.UP
+	sparks.spread = 70.0
+	sparks.initial_velocity_min = 0.2
+	sparks.initial_velocity_max = 0.8
+	sparks.gravity = Vector3(0, -0.6, 0)
+	sparks.scale_amount_min = 0.6
+	sparks.scale_amount_max = 1.4
+	add_child(sparks)
+	var line_light := OmniLight3D.new()
+	line_light.light_color = Color(1.0, 0.85, 1.0)
+	line_light.light_energy = 2.0
+	line_light.omni_range = 2.2
+	add_child(line_light)
+	t = 0.0
+	var dur2: float = 2.6
+	while t < dur2 and is_inside_tree() and not _skipping:
+		var dt3: float = get_process_delta_time()
+		t += dt3
+		var u2: float = clampf(t / dur2, 0.0, 1.0)
+		# Eases in at the feet, out at the head.
+		var e: float = u2 * u2 * (3.0 - 2.0 * u2)
+		var y: float = lerpf(lo, hi, e)
+		lf.set_state(y, 1.0, dt3)
+		var p: Vector3 = Vector3(root.global_position.x, y, root.global_position.z)
+		ring.global_position = p
+		sparks.global_position = p
+		line_light.global_position = p
+		ring.scale = Vector3.ONE * (1.0 + 0.08 * sin(t * 18.0))
+		glow.light_energy = 1.2 * (1.0 - e)
+		await get_tree().process_frame
+
+	# 3: done. The real him, and the light lets go.
+	lf.restore()
+	a.erase("lightform")
+	sparks.emitting = false
+	get_tree().create_timer(1.0).timeout.connect(sparks.queue_free)
+	var rt: Tween = create_tween().set_parallel()
+	rt.tween_property(ring, "scale", Vector3.ONE * 1.8, 0.45).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
+	rt.tween_property(line_light, "light_energy", 0.0, 0.45)
+	rt.tween_property(glow, "light_energy", 0.0, 0.3)
+	rt.chain().tween_callback(func() -> void:
+		ring.queue_free()
+		line_light.queue_free()
+		glow.queue_free())
+	_sparkle(Vector3(root.global_position.x, hi, root.global_position.z), FORM_COL, true)
+	_floor_pulse(root.global_position + Vector3(0, 0.03, 0), FORM_COL, 0.6, 3.0, 0.8)
+
+
 func _move(a: Dictionary, to: Vector3, fast: bool, speed_override: float = 0.0, keep_facing: bool = false, gait: String = "") -> void:
 	var root: Node3D = a["root"]
 	var from: Vector3 = root.position
@@ -640,7 +788,7 @@ func _turn_to(root: Node3D, tgt: String) -> void:
 		# still-world camera stands.
 		look = _outside_stage.to_local(_outside_cam.global_position)
 	elif tgt == "crack":
-		look = MARKS.get(_crack_mark, Vector3(0, 0, -4))
+		look = _crack_pos
 	elif tgt == "camera" or tgt == "front":
 		look = _stage.to_local(_cam.global_position)
 	elif _actors.has(tgt):
@@ -686,11 +834,10 @@ func _play(a: Dictionary, what: String, speed: float = 1.0) -> void:
 		"CsWave":
 			if _rift_alive() and a.has("acting"):
 				_rift_chord(a, [1, 3], 0.35)
-		"JumpRise", "Jump", "WallJumpA":
-			if _rift_alive() and a.has("acting"):
-				_rift_chord(a, [0, 2, 4], 0.8)
 		"Jump", "JumpRise", "WallJumpA":
 			_sfx.play("hop", -6.0, randf_range(0.95, 1.08))
+			if _rift_alive() and a.has("acting"):
+				_rift_chord(a, [0, 2, 4], 0.8)
 		"JumpLand":
 			_sfx.play("land", -6.0)
 		"Roll":
@@ -818,9 +965,34 @@ func _camera(st: Dictionary) -> void:
 		_cam.look_at_from_position(gpos, glook, Vector3.UP)
 
 
+## "back 5" / "closer 2" / "left 3" / "right 1.5": a direction and a number of
+## metres means "that far from where they stand now" (not the mark called
+## "back"). Returns null when the words aren't one of these.
+func _relative_target(root: Node3D, args: PackedStringArray) -> Variant:
+	for i in args.size() - 1:
+		var dir: String = args[i]
+		if not args[i + 1].is_valid_float():
+			continue
+		var m: float = float(args[i + 1])
+		var off := Vector3.ZERO
+		match dir:
+			"back", "away", "backward", "backwards":
+				off = Vector3(0, 0, -m)
+			"closer", "forward", "forwards", "near":
+				off = Vector3(0, 0, m)
+			"left":
+				off = Vector3(-m, 0, 0)
+			"right":
+				off = Vector3(m, 0, 0)
+			_:
+				continue
+		return root.position + off
+	return null
+
+
 func _actor_pos(n: String) -> Vector3:
 	if n == "crack":
-		return MARKS.get(_crack_mark, Vector3(0, 0, -4)) + Vector3(0, 0.2, 0)
+		return _crack_pos + Vector3(0, 0.2, 0)
 	if _actors.has(n):
 		return (_actors[n]["root"] as Node3D).position
 	if MARKS.has(n):
@@ -836,7 +1008,7 @@ func _mark(n: String) -> Vector3:
 		return p
 	if n == "crack":
 		# Up against it, on this side, a step in front of the tear.
-		return MARKS.get(_crack_mark, Vector3(0, 0, -4)) + Vector3(0, 0, 1.0)
+		return _crack_pos + Vector3(0, 0, 1.0)
 	return MARKS.get(n, Vector3.ZERO)
 
 
@@ -1070,14 +1242,34 @@ func _warm_up() -> void:
 	# appearing in those same frames crashes the engine outright.
 	for i in 4:
 		await get_tree().process_frame
+	# Someone who forms out of light later on: make the light copies of their
+	# materials now and draw them a few times, so the shaders are compiled
+	# before the moment comes (and then wait, invisible, until it does).
+	for st5: Dictionary in _script.steps:
+		if String(st5.get("verb", "")) in ["forms", "form", "materializes", "materialises"]:
+			var who5: String = String(st5.get("who", ""))
+			if _actors.has(who5) and not (_actors[who5] as Dictionary).has("lightform"):
+				var a5: Dictionary = _actors[who5]
+				var r5: Node3D = a5["root"]
+				if not r5 in shown:
+					r5.position = _mark("center")
+					r5.visible = true
+					shown.append(r5)
+				var lf5 := LightForm.new(r5, FORM_COL)
+				a5["lightform"] = lf5
+				lf5.set_state(r5.global_position.y + 0.8, 1.0)
+				for i in 3:
+					await get_tree().process_frame
+				lf5.set_state(-1.0e6, 0.0)
 	# A crack later on: build it now and draw the city behind it a few times.
 	var crack_at: String = ""
 	for st2: Dictionary in _script.steps:
-		if String(st2.get("kind", "")) == "crack" and not String(st2.get("what", "")).begins_with("close"):
+		if String(st2.get("kind", "")) == "crack" and not String(st2.get("what", "")).begins_with("close") and not st2.has("move"):
 			crack_at = String(st2.get("at", "back"))
 			break
 	if crack_at != "" and _crack_ready == null and _crack == null:
 		_crack_mark = crack_at if MARKS.has(crack_at) else "back"
+		_crack_pos = MARKS.get(_crack_mark, Vector3(0, 0, -4))
 		_crack_ready = _make_crack()
 		# Its shaders compile under the black; the crack itself stays hidden
 		# and unhooked from the picture until it opens.
@@ -1551,9 +1743,10 @@ func _make_rift(parent: Node3D, id: String, pos: Vector3, scl: Vector3, animate:
 
 func _open_crack(at: String, already: bool = false) -> void:
 	_crack_mark = at if MARKS.has(at) else "back"
+	_crack_pos = MARKS.get(_crack_mark, Vector3(0, 0, -4))
 	var rift: StoryRift = _crack_ready if _crack_ready != null and is_instance_valid(_crack_ready) else _make_crack()
 	_crack_ready = null
-	rift.position = MARKS.get(_crack_mark, Vector3(0, 0, -4))
+	rift.position = _crack_pos
 	_crack = rift
 	_outside_live(true)
 	# Let the view draw once before anything shows its picture.
@@ -1641,6 +1834,38 @@ func _widen_tear(rift: StoryRift) -> void:
 		entry["frames"] = frames
 		for mi: MeshInstance3D in entry["instances"]:
 			mi.mesh = frames[0]
+
+
+## [crack moves back] / [crack moves closer] / [crack moves to left] ...:
+## the tear drifts across the stage, the still world behind it coming along.
+func _move_crack(st: Dictionary) -> void:
+	var to: Vector3 = _crack_pos
+	var dest: String = String(st.get("to", ""))
+	var dist: float = float(st.get("dist", 2.5))
+	match String(st["move"]):
+		"to":
+			if not MARKS.has(dest):
+				push_warning("Cutscene: crack can't move to '%s'" % dest)
+				return
+			to = MARKS[dest]
+		"back", "away":
+			to = _crack_pos + Vector3(0, 0, -dist)
+		"closer", "forward", "near":
+			to = _crack_pos + Vector3(0, 0, dist)
+		"left":
+			to = _crack_pos + Vector3(-dist, 0, 0)
+		"right":
+			to = _crack_pos + Vector3(dist, 0, 0)
+	var dur: float = float(st.get("dur", 0.0))
+	if dur <= 0.0:
+		dur = clampf(_crack_pos.distance_to(to) / 1.6, 0.8, 4.0)
+	_crack_pos = to
+	if _crack == null or not is_instance_valid(_crack):
+		return
+	_sfx.play("whoosh_cut", -14.0, 0.6)
+	var tw: Tween = create_tween()
+	tw.tween_property(_crack, "position", to, dur).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	await tw.finished
 
 
 func _close_crack(instant: bool) -> void:

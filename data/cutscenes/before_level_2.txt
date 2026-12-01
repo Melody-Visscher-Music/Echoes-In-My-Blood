@@ -1,7 +1,7 @@
 # Before song 2, "Rift Boy".
 # The rift is home now and moving is easy. Then a crack of colour opens, with
 # the still, normal world behind it. He presses up to it, wants to go, and
-# can't. "Maybe not today" is the song's bridge, so the song picks up here.
+# can't. "Not today" is the song's bridge, so the song picks up here.
 # The crack looks out on the street of rift 3: the same street he comes out
 # onto after song 3.
 
@@ -14,7 +14,7 @@ OUTSIDE: level_3
 [meeko enters from left running to center]
 [meeko does jump]
 [meeko does laugh]
-MEEKO (shouts): Ha! Again!
+MEEKO (shouts): Ha! Landed it! Every beat, right on the beat!
 [meeko does roll]
 [wait 0.5]
 [shake 0.6]
@@ -23,22 +23,23 @@ MEEKO (shouts): Ha! Again!
 [meeko looks at crack]
 [meeko feels curious]
 [camera close meeko]
-MEEKO (thinks): ...Huh?
+MEEKO (thinks): ...That note was wrong.
 [camera over meeko crack slow]
 [wait 0.6]
 [meeko sneaks to crack]
 [meeko does reach]
 [camera over meeko crack]
-MEEKO (whispers): What's... that?
+MEEKO (whispers): There's a hole in the song.
 [wait 1.2]
 [meeko does peek]
-MEEKO (thinks): Nothing's moving out there. Nothing's singing back.
-MEEKO (thinks): It's like somebody forgot to press play.
+MEEKO (thinks): Grey out there. Big flat shapes, standing in rows. Nothing hums.
+MEEKO (thinks): It's like a song somebody stopped halfway through... and then just walked away from.
 [camera close crack]
 [wait 1.8]
 [camera over meeko crack]
 [meeko does reach]
-MEEKO (thinks): I could just... step through.
+MEEKO (thinks): I could step through. One step.
+MEEKO (thinks): ...But what if the quiet gets in? What if I go out there and I stop humming too?
 [meeko feels scared]
 [meeko trembles]
 [wait 0.4]
@@ -47,9 +48,10 @@ MEEKO (thinks): I could just... step through.
 [meeko looks at camera]
 [meeko feels shy]
 [meeko does sad]
-MEEKO (whispers): ...Maybe not today.
+MEEKO (whispers): ...Not today.
 [meeko looks at crack]
 [wait 1]
+MEEKO (thinks): It's still there when I look away. I can hear it not singing.
 [meeko feels happy]
 [meeko runs to offscreen_right]
 [camera wide slow]

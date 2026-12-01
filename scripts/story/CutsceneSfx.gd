@@ -118,7 +118,7 @@ func stop_all(fade: float = 0.5) -> void:
 ## Every sound there is (for baking them all at once).
 static func all_names() -> PackedStringArray:
 	var out := PackedStringArray([
-		"birth_gather", "birth_burst", "birth_first", "lights_wave", "rift_hum", "city_amb",
+		"birth_gather", "birth_burst", "birth_first", "form_rise", "lights_wave", "rift_hum", "city_amb",
 		"crack_open", "crack_close", "crack_hum", "rift_flare", "dash", "skid",
 		"sparkle", "flash", "rumble", "whoosh_cut", "hop", "land",
 		"bubble_pop", "advance", "scan_beep", "scan_alarm",
@@ -585,6 +585,24 @@ static func _make(name: String) -> AudioStreamWAV:
 				var tt2: float = 0.08 + float(j) * 0.07 + _rng.randf() * 0.04
 				_bell(d, tt2, notes[mini(j / 3, notes.size() - 1)], 0.11 * (1.0 - float(j) / 34.0), 0.4, [1.0, 2.0, 3.0], [1.0, 0.25, 0.08])
 			return _finish(d, 0.6, 0.95, false, 1.6)
+		"form_rise":
+			# Made out of light, feet to head: a shimmer as the light flickers
+			# in, then a rising run of glass notes and a breath of choir that
+			# climb with the line, and a soft chord when it reaches his head.
+			var d: PackedFloat32Array = _buf(5.2)
+			_band(d, 0.0, 1.2, 1800.0, 4200.0, 3.0, 0.05, 0.6, 0.6, 0.4)
+			_glints(d, 0.0, 1.2, 14, 0.07, 4, 0.3)
+			_band(d, 1.3, 2.6, 300.0, 6000.0, 2.0, 0.08, 1.8, 0.3, 0.3)
+			var run: Array[float] = [261.63, 329.63, 392.0, 523.25, 659.25, 783.99, 1046.5, 1318.51, 1567.98, 2093.0]
+			for j in run.size():
+				var tj: float = 1.35 + 2.5 * pow(float(j) / float(run.size() - 1), 1.3)
+				_bell(d, tj, run[j], 0.13, 0.5, [1.0, 2.0, 3.0], [1.0, 0.3, 0.1])
+			for f: float in [261.63, 392.0, 523.25]:
+				_tone(d, 1.3, 2.7, f * 0.5, f, 0.03, 3, 1.4, 0.4)
+			for f2: float in [523.25, 659.25, 783.99, 1046.5]:
+				_tone(d, 3.9, 1.3, f2, f2, 0.045, 0, 0.02, 1.2)
+				_bell(d, 3.9, f2 * 2.0, 0.06, 0.6, [1.0], [1.0])
+			return _finish(d, 0.6, 0.8, false, 1.5)
 		"birth_first":
 			# His first moment: a soft heartbeat, twice, and a tiny music-box
 			# phrase, as if the rift hums him a hello.

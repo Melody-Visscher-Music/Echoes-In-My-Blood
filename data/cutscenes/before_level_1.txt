@@ -1,7 +1,8 @@
 # Before song 1, "This Is Me".
 # Meeko is made out of the rift's own light and music. The rift is dark until
-# he is there, then it lights up around him. It ends on his first
-# "what is this?", which the song's intro picks straight up.
+# he is there, then it lights up around him. He has no words for anything yet,
+# only sound, so his first thoughts are made of it. The faint sense that
+# something was waiting for him is the first, quiet thread to Xevia.
 
 TITLE: Born in the Bend
 PLACE: rift home
@@ -11,10 +12,10 @@ PLACE: rift home
 [camera wide]
 [wait 1.2]
 [energy gathers at center]
-[flash]
-[meeko appears at center]
+# The light that's left becomes him: feet first, up to his ears.
 [meeko feels curious]
-[meeko does curl]
+[camera full meeko slow] &
+[meeko forms at center curled]
 [camera low meeko]
 [wait 1.2]
 [meeko does wake]
@@ -24,8 +25,9 @@ PLACE: rift home
 [camera close meeko slow]
 MEEKO (whispers): ...Oh.
 [wait 0.8]
+MEEKO (thinks): Hands. These are mine. They move when I think "move."
 [meeko looks around]
-MEEKO (thinks): Everything is humming.
+MEEKO (thinks): And everything is humming. One long note, holding... like it was waiting for me to come in.
 [camera wide slow]
 [lights on]
 [meeko feels happy]
@@ -33,15 +35,18 @@ MEEKO (thinks): Everything is humming.
 [camera medium meeko slow]
 [wait 0.8]
 [meeko looks at camera]
-MEEKO: What... is this?
+MEEKO: Hello?
+[wait 0.6]
+MEEKO (thinks): Nobody answers. But the hum gets a little warmer. That counts.
 [meeko feels excited]
 [meeko does excited]
 [camera low meeko]
-MEEKO (thinks): The ground under my feet... it already knows me.
+MEEKO (thinks): The floor rings when I step on it. Every step, a new note.
+MEEKO (thinks): So if I run...
 [meeko looks at back]
 [camera wide slow]
 [wait 0.6]
 # Off down the track: the level (and the music) picks up as he goes.
-[meeko runs to distance] &
+[meeko walks back 10000 fast] &
 [wait 1.6]
 [fade out 1.2]

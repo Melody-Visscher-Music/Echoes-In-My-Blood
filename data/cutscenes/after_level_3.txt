@@ -1,11 +1,13 @@
 # After song 3, "Here I Come".
-# Anne, a scientist, has been tracking strange energy readings and is at this
-# rift with her field reader when the readings spike. Meeko comes through much
-# too fast, straight past her and off down the street, and the rift CLOSES
-# behind him: the first time she has ever seen one close. Then he's back,
-# running rings round her until she shouts at him to stop, and he realises he
-# understood her. A happy kid with a hundred questions, who doesn't even have a name yet (his
-# bubbles say ???? until he and Anne pick one together, later on).
+# Anne, an eighteen-year-old scientist working on her own, has been tracking
+# strange energy readings and is at this rift with her field reader when the
+# readings spike. Meeko comes through much too fast, straight past her and off
+# down the street, and the rift CLOSES behind him: the first time she has ever
+# seen one close. Then he's back, running rings round her until she shouts at
+# him to stop, and he realises he understood her.
+# Anne is dry, quick and hard to rattle; by the end she is rattled anyway, and
+# not by the rift. A happy kid with a hundred questions, who doesn't even have
+# a name yet (his bubbles say ???? until he and Anne pick one together, later on).
 
 TITLE: Here I Am
 PLACE: city level_3
@@ -15,12 +17,12 @@ PLACE: city level_3
 [anne looks at rift]
 [camera wide]
 [wait 1]
-ANNE (thinks): These readings again. Stronger than yesterday.
+ANNE (thinks): Day eleven. Same rift, same readings. Higher than yesterday, which was higher than the day before.
 [camera medium anne front]
-ANNE (thinks): If I can just get one clean measurement...
+ANNE (thinks): One clean measurement. That's all I need. One clean number, and somebody might finally listen.
 [scanner spikes]
 [shake 0.6]
-ANNE (whispers): ...What? It's climbing. It's still climbing—
+ANNE (whispers): ...No. No, that's not right. It's climbing. It's climbing FAST—
 [camera wide]
 [rift opens]
 [shake 1.5]
@@ -30,24 +32,25 @@ ANNE (whispers): ...What? It's climbing. It's still climbing—
 [rift closes]
 [anne looks at left]
 [anne does whoa]
-ANNE (shouts): WHOA—!
+ANNE (shouts): WHAT THE—!
 [wait 0.5]
 [anne looks at rift]
 [camera close anne front slow]
 [wait 1]
-ANNE (whispers): It... closed.
-ANNE (thinks): They don't close. They never close.
+ANNE (whispers): It closed.
+ANNE (thinks): They don't close. Forty-odd rifts in this city, and I've never once seen one close.
+ANNE (thinks): And something just came out of it.
 [meeko dashes from offscreen_left to left]
 # Round and round her, until she makes him stop.
 [meeko circles anne] &
 [anne looks at meeko]
 [camera wide]
 [wait 2.2]
-ANNE: Wh— what— hey!
+ANNE: Wh— okay— hi— what—
 [camera medium anne front]
 [wait 1.2]
 [anne does whoa]
-ANNE (shouts): HEY! STOP! Slow DOWN!
+ANNE (shouts): HEY! STOP! Stand STILL for one second!
 [meeko stops]
 [meeko does skid]
 [meeko looks at anne]
@@ -55,72 +58,81 @@ ANNE (shouts): HEY! STOP! Slow DOWN!
 [camera close meeko front]
 [meeko feels curious]
 MEEKO (thinks): ...!
-MEEKO (thinks): I... understood that.
+MEEKO (thinks): That wasn't humming. That was words. And I knew them.
 [meeko does gasp]
-MEEKO: You TALK! Like— with words! And I know them!
+MEEKO: You talk! You make words come out! Like I do!
 [meeko feels excited]
+[camera wide]
+[meeko circles anne 2]
+[meeko looks at anne]
+[anne looks at meeko]
 [meeko does excited]
 [camera two meeko anne]
 [meeko does wave]
-MEEKO: Hi! Who are you?
+MEEKO: Hi! I'm— um. Hi! Who are you?
 [meeko does point]
-MEEKO: WHAT are you? You move all on your own!
+MEEKO: What are you? You move all by yourself, and nothing's even playing!
 [meeko looks around]
-MEEKO: Where is this? Why is everything so quiet? Is it broken?
+MEEKO: Where is this? Why is it so quiet? Is it broken?
 [meeko looks at anne]
 [camera close meeko]
 [meeko does cheer]
-MEEKO (shouts): And where's the MUSIC?!
+MEEKO (shouts): And where did the MUSIC go?!
 [camera close anne front]
 [anne does facepalm]
-ANNE: I— the what?
+ANNE: I'm sorry, the what?
 [camera close meeko]
 [meeko does excited]
-MEEKO: The music! Everything's supposed to sing! The ground, the walls, the air—
+MEEKO: The music! Everything sings! The floor sings when you step on it. The air sings when you breathe it—
 [meeko looks at back_left]
 [meeko looks at right]
 [meeko feels sad]
 [meeko does sad]
-MEEKO (whispers): ...Did somebody turn it off?
+MEEKO (whispers): ...Not here, though. Did somebody turn it off?
 [meeko looks at anne]
 [camera two meeko anne]
 [anne does shrug]
 ANNE: There's no music. It's just... a street.
 [meeko does shrug]
-MEEKO: Just a street?
+MEEKO: What's a street?
+ANNE (thinks): Oh boy.
 [meeko looks at camera]
 [meeko does think]
-MEEKO (thinks): A whole world, and none of it sings.
+MEEKO (thinks): A whole world, this big, and none of it sings. How do they stand it?
 [wait 0.6]
 [meeko looks at anne]
 [meeko feels curious]
 [anne lowers scanner]
 [anne does point]
-ANNE: You came out of that rift. And then it just... closed. Did you do that?
+ANNE: You came out of that rift. And the second you were out, it closed. Did you do that?
 [anne looks at rift]
 [wait 0.5]
 [anne looks at meeko]
 [meeko feels happy]
 [meeko does proud]
-MEEKO: Out of home! It's way louder in there. I always finish the song!
+MEEKO: I don't know! I just ran to the end. You always run to the end. That's where the song finishes.
+MEEKO: That's home, in there. It's louder. It's better. ...It's kind of the only place I've been.
 [camera close anne front]
 [anne does crossed]
-ANNE (thinks): He's... just a kid.
+ANNE (thinks): The way he talks. The way he can't stand still.
+ANNE (thinks): Whatever he is... he's a kid. And he's out here on his own.
 [anne does idle]
 [anne does wave]
-ANNE: ...I'm Anne. What's your name?
+ANNE: ...I'm Anne. Do you have a name?
 [camera close meeko]
 [meeko feels curious]
 [meeko does think]
-MEEKO (thinks): ...Name?
-[meeko feels excited]
-[meeko does cheer]
-MEEKO: I don't think I have one!
+MEEKO (thinks): ...A name?
+[meeko feels sad]
+[meeko does shrug]
+MEEKO: I don't think anybody gave me one.
 [camera two meeko anne]
+[meeko feels excited]
 [meeko does laugh]
-MEEKO: Anne, though! Anne. Anne-Anne-Anne. That's got a good beat!
+MEEKO: But Anne! Anne. Anne-Anne-Anne. That's a good one. It's got a beat. Two of them, actually!
 [camera orbit meeko]
 [anne does think]
-ANNE (thinks): What IS he?
+ANNE (thinks): Eleven days I've been waiting for a clean reading.
+ANNE (thinks): I don't think I'm going to get one now.
 [wait 1.5]
 [fade out 1.5]

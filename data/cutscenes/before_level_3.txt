@@ -1,7 +1,9 @@
 # Before song 3, "Here I Come".
 # He keeps coming back to the same crack. This time something on the other
-# side moves (Anne, though he doesn't know that yet). The song is him working
-# up the nerve; after_level_3 is him coming through.
+# side moves (Anne, though he doesn't know that yet). The quiet world isn't
+# empty after all, and that changes everything. When he finally goes for it,
+# the crack slips away from him, and he turns it into a game: the song is the
+# chase. after_level_3 is him coming through.
 
 TITLE: Something Moves
 PLACE: rift home
@@ -12,14 +14,14 @@ OUTSIDE: level_3
 [meeko feels curious]
 [meeko enters from right to center]
 [meeko looks at crack]
-MEEKO (thinks): Still here.
+MEEKO (thinks): Still there. Third time I've checked.
 [meeko walks to crack]
 [meeko does peek]
 [camera over meeko crack]
 [meeko feels sad]
-MEEKO (thinks): Still grey. Still quiet. Still nothing.
+MEEKO (thinks): Same grey. Same quiet. Same nothing.
 [meeko does think]
-MEEKO (thinks): So why do I keep coming back?
+MEEKO (thinks): So why can't I stop coming back to it?
 [wait 1]
 [anne walks outside far_right to center] &
 [camera close crack]
@@ -31,9 +33,10 @@ MEEKO (whispers): ...!
 [wait 0.6]
 [anne looks outside at crack]
 [camera medium meeko]
-[meeko feels scared]
-[meeko does cower]
-MEEKO (thinks): It moved. Out there, something MOVED.
+[meeko feels curious]
+[meeko does peek]
+MEEKO (thinks): Something's out there. Something that walks. Something that LOOKS.
+MEEKO (thinks): The quiet place isn't empty.
 [camera close crack]
 [wait 0.4]
 [anne walks outside to far_left]
@@ -41,9 +44,25 @@ MEEKO (thinks): It moved. Out there, something MOVED.
 [meeko feels curious]
 [meeko does reach]
 [camera close meeko slow]
-MEEKO (whispers): Wait... come back...
+MEEKO (whispers): Wait... don't go. Not yet.
 [meeko trembles]
 [meeko feels excited]
 [meeko does excited]
-MEEKO (thinks): Okay. Okay okay okay.
+MEEKO (thinks): Okay. Okay okay okay. No more "not today."
+MEEKO (shouts): HERE I COME!
+[meeko walks back &]
+[crack moves back fast]
+[meeko feels curious]
+[meeko does flinch]
+MEEKO: Hey! Where are you going?
+[meeko walks back 5 fast &]
+[crack moves back 15 fast]
+[meeko looks at crack]
+[meeko feels excited]
+MEEKO: Oh, I get it. You're making me earn it.
+[meeko does jump]
+[meeko does laugh]
+MEEKO (shouts): Fine! Ready or not!
+[meeko walks back 25 fast &]
+[crack walks back 50 fast]
 [fade out 1.2]

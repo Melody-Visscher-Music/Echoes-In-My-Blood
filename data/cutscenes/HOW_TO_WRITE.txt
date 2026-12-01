@@ -46,16 +46,16 @@ PLACES
 ------
 
   PLACE: rift home         inside Meeko's OWN rift (where he was born): the
-                           neon world of the levels, and it knows him: his
-                           steps are notes and it lights up for his moves
+						   neon world of the levels, and it knows him: his
+						   steps are notes and it lights up for his moves
   PLACE: rift              the same neon world, but someone else's rift: it
-                           doesn't answer him, his steps are just footsteps
+						   doesn't answer him, his steps are just footsteps
   PLACE: city level_3      Calder City, standing in front of rift 3
-                           ("back" is where the rift is)
+						   ("back" is where the rift is)
   PLACE: city              Calder City, at the hub
 
   OUTSIDE: level_1         which street the crack looks out on (see THE CRACK);
-                           level_1 if you leave it out
+						   level_1 if you leave it out
 
 To change place in the middle of a scene (Meeko stepping through):
 
@@ -86,6 +86,11 @@ from assets/Anne.glb when it is there). Any other name gets a stand-in too.
 A character is hidden until they appear, enter, or are placed:
 
   [meeko appears at center]       pops in with a burst of light
+  [meeko forms at center]         made out of light: a glowing outline of him
+                                  flickers in, then a ring climbs from his feet
+                                  to his head turning the light into him
+  [meeko forms at center curled]  the same, already in a pose (any of the
+                                  "does" poses: curled, curl, cower, ...)
   [meeko is at left]              just there, no effect
   [anne enters from right]        walks in from off screen to "right"
   [anne enters from right to center]
@@ -141,6 +146,9 @@ And the gameplay ones still work: run jump hop float land roll slide charge
 shoulder burst punch grind pump walljump
 
   [meeko looks around]        same as [meeko does lookaround]
+  [meeko walks back 5]        five metres further away from where he is now
+							  (also: closer, left, right; "back" alone is
+							  the mark at the back). Add "fast" to run it.
   [meeko sneaks to crack]     creeping walk, knees bent (also: creeps, tiptoes)
 
 Walking uses a real walk now, and backing away a careful step backwards.
@@ -198,7 +206,7 @@ EFFECTS
   [lights off]                the rift's neon goes dark
   [lights on]                 the neon wakes up, from near to far
   [energy gathers at center]  the rift's light pulls into one glowing point
-                              that swells and bursts (then: [meeko appears])
+							  that swells and bursts (then: [meeko appears])
   [music res://audio/Some Song.wav]   play music (any song file in the project)
   [music none]                fade the music out
 
@@ -208,12 +216,12 @@ NAMES AND ANNE'S THINGS
 Meeko's bubbles say ???? until the story names him:
 
   [name meeko]               from this line on (and in every scene after),
-                             his bubbles say MEEKO
+							 his bubbles say MEEKO
 
 Anne can carry her field reader or the glowing flask from her lab:
 
   [anne holds scanner]       the reader, held up in front of her; it ticks
-                             quietly while she holds it
+							 quietly while she holds it
   [scanner spikes]           the reading goes wild: alarm beeps, screen strobing
   [anne holds flask]         the flask (for her lab scenes)
   [anne lowers scanner]      puts away whatever she's holding
@@ -241,6 +249,11 @@ from the rift's mouth, grey and still.
   [crack opens at back]       tears open at a mark (back if you leave it out)
   [crack is at back]          already there (no tearing open)
   [crack closes]
+  [crack moves back]          drifts 2.5 m further away (the city behind it
+                              comes along); also: closer, left, right
+  [crack moves back 5 slow]   a distance in metres, and slow or fast
+  [crack moves to back_left]  to a mark
+                              (drifts / floats / slides / backs away work too)
   [meeko looks at crack]      "crack" works anywhere a person's name does
   [camera over meeko crack]   over Meeko's shoulder, looking through it
   [camera close crack]
